@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nexus Files</string>
+    <string name="scan_button">Scan My Files</string>
+    <string name="scan_button_desc">Scan device files for classification</string>
+    <string name="scanning_desc">Scanning files, please wait</string>
+    <string name="no_files_found">No files found.</string>
+    <string name="scan_error_prefix">Error: </string>
+</resources>

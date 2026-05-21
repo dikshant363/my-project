@@ -1,0 +1,17 @@
+[
+  {"path": "/sdcard/DCIM/Screenshots/screenshot_20240101_143022.jpg", "expected_category": "Screenshots"},
+  {"path": "/sdcard/DCIM/Camera/IMG_20240101_120000.jpg", "expected_category": "Images"},
+  {"path": "/sdcard/Documents/resume_2024.pdf", "expected_category": "Career"},
+  {"path": "/sdcard/Documents/invoice_jan2024.pdf", "expected_category": "Finance"},
+  {"path": "/sdcard/Music/song.mp3", "expected_category": "Audio"},
+  {"path": "/sdcard/Downloads/app.apk", "expected_category": "Executables"},
+  {"path": "/sdcard/Movies/vacation.mp4", "expected_category": "Videos"},
+  {"path": "/sdcard/Documents/contract_2024.docx", "expected_category": "Legal"},
+  {"path": "/sdcard/Documents/budget.xlsx", "expected_category": "Spreadsheets"},
+  {"path": "/sdcard/Downloads/archive.zip", "expected_category": "Archives"},
+  {"path": "/sdcard/code/main.rs", "expected_category": "Code"},
+  {"path": "/sdcard/Documents/presentation.pptx", "expected_category": "Presentations"},
+  {"path": "/sdcard/Wallpapers/nature.png", "expected_category": "Images"},
+  {"path": "/sdcard/Downloads/file.xyz", "expected_category": "Downloads"},
+  {"path": "/sdcard/unknown/noext", "expected_category": "Other"}
+]

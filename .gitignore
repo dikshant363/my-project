@@ -1,0 +1,31 @@
+# Rust build artifacts
+/target/
+
+# Android local configuration (machine-specific SDK paths)
+android/local.properties
+android/.gradle/
+android/app/.gradle/
+android/build/
+android/app/build/
+
+# Android Studio
+.idea/
+*.iml
+
+# JNI libs built by cargo-ndk (regenerated at build time)
+android/app/src/main/jniLibs/
+
+# UniFFI-generated Kotlin bindings (regenerated at build time)
+# NOTE: android/app/src/main/kotlin/com/nexusfiles/uniffi/nexus_core.kt
+# is a STUB checked into the repo and must NOT be listed here.
+# The real generated file lands at the same path and overwrites the stub.
+
+# Claude Code agent worktrees (temporary, never committed)
+.claude/worktrees/
+
+# macOS
+.DS_Store
+
+# Editor temp files
+*.swp
+*~

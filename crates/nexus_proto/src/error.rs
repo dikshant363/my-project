@@ -1,0 +1,15 @@
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum NexusError {
+    #[error("I/O error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("scan failed: {0}")]
+    ScanFailed(String),
+    #[error("classify failed: {0}")]
+    ClassifyFailed(String),
+    #[error("FFI panic: {0}")]
+    FfiPanic(String),
+    #[error("UTF-8 error: {0}")]
+    Utf8(#[from] std::str::Utf8Error),
+}

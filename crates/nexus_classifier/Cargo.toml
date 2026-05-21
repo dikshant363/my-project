@@ -1,0 +1,12 @@
+[package]
+name = "nexus_classifier"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+nexus_proto = { path = "../nexus_proto" }
+once_cell.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

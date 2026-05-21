@@ -1,0 +1,13 @@
+[package]
+name = "nexus_scanner"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+nexus_proto = { path = "../nexus_proto" }
+walkdir.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

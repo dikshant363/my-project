@@ -1,0 +1,17 @@
+[package]
+name = "nexus_core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+nexus_proto = { path = "../nexus_proto" }
+nexus_scanner = { path = "../nexus_scanner" }
+nexus_classifier = { path = "../nexus_classifier" }
+uniffi = { workspace = true, features = ["build"] }
+
+[build-dependencies]
+uniffi = { workspace = true, features = ["build"] }
