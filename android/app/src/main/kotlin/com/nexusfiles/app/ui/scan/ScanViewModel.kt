@@ -3,6 +3,7 @@ package com.nexusfiles.app.ui.scan
 import android.os.Environment
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nexusfiles.app.data.ModelRepository
 import com.nexusfiles.app.data.NexusCoreRepository
 import com.nexusfiles.app.data.ScanResultHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +24,7 @@ sealed interface ScanUiState {
 class ScanViewModel @Inject constructor(
     private val repository: NexusCoreRepository,
     private val scanResultHolder: ScanResultHolder,
+    private val modelRepository: ModelRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
@@ -40,6 +42,14 @@ class ScanViewModel @Inject constructor(
                 .onSuccess { files ->
                     scanResultHolder.files = files
                     _uiState.value = ScanUiState.Done(files, files.size)
+                    // Kick off background embedding index if the model is ready.
+                    // Does not block navigation — fires-and-forgets.
+                    if (modelRepository.isEmbeddingsReady()) {
+                        viewModelScope.launch {
+                            repository.embedAndIndex(files)
+                            // Result is intentionally ignored; indexing is best-effort.
+                        }
+                    }
                 }
                 .onFailure { error ->
                     _uiState.value = ScanUiState.Error(error.message ?: "Unknown error")

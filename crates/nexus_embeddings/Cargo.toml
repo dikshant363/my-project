@@ -1,0 +1,15 @@
+[package]
+name = "nexus_embeddings"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+nexus_proto = { path = "../nexus_proto" }
+ort = { workspace = true, features = ["ndarray"] }
+tokenizers = "0.21"
+ndarray.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose") version "2.1.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.1.21"
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
 }
@@ -55,6 +56,9 @@ android {
             jniLibs.srcDirs("src/main/jniLibs")
             // UniFFI-generated Kotlin bindings land here via generate.sh
             kotlin.srcDirs("src/main/kotlin")
+            // Copy models/manifest.json into assets so ModelRepository can read it at runtime
+            // via context.assets.open("manifest.json")
+            assets.srcDirs("src/main/assets", "${rootDir}/../models")
         }
     }
 }
@@ -72,6 +76,7 @@ dependencies {
     ksp("com.google.dagger:hilt-android-compiler:2.51.1")
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
 
     // Navigation
     implementation("androidx.navigation:navigation-compose:2.8.5")

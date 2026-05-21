@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.nexusfiles.app.ui.chat.ChatScreen
 import com.nexusfiles.app.ui.duplicates.DuplicatesScreen
 import com.nexusfiles.app.ui.history.HistoryScreen
 import com.nexusfiles.app.ui.home.HomeScreen
+import com.nexusfiles.app.ui.modelsetup.ModelSetupScreen
 import com.nexusfiles.app.ui.onboarding.OnboardingScreen
 import com.nexusfiles.app.ui.scan.ScanScreen
 import com.nexusfiles.app.ui.search.SearchScreen
@@ -22,6 +24,8 @@ sealed class NexusRoute(val route: String) {
     data object Duplicates : NexusRoute("duplicates")
     data object History : NexusRoute("history")
     data object Settings : NexusRoute("settings")
+    data object ModelSetup : NexusRoute("model_setup")
+    data object Chat : NexusRoute("chat")
 }
 
 @Composable
@@ -46,6 +50,8 @@ fun NexusNavGraph(
                 onDuplicatesClick = { navController.navigate(NexusRoute.Duplicates.route) },
                 onHistoryClick = { navController.navigate(NexusRoute.History.route) },
                 onSettingsClick = { navController.navigate(NexusRoute.Settings.route) },
+                onAiSetupClick = { navController.navigate(NexusRoute.ModelSetup.route) },
+                onChatClick = { navController.navigate(NexusRoute.Chat.route) },
             )
         }
 
@@ -84,6 +90,26 @@ fun NexusNavGraph(
         composable(NexusRoute.Settings.route) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(NexusRoute.ModelSetup.route) {
+            ModelSetupScreen(
+                onBack = { navController.popBackStack() },
+                onContinue = {
+                    navController.navigate(NexusRoute.Home.route) {
+                        popUpTo(NexusRoute.ModelSetup.route) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(NexusRoute.Chat.route) {
+            ChatScreen(
+                onBack = { navController.popBackStack() },
+                onNavigateToModelSetup = {
+                    navController.navigate(NexusRoute.ModelSetup.route)
+                }
             )
         }
     }

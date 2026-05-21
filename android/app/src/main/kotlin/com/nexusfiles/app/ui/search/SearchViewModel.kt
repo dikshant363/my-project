@@ -2,6 +2,7 @@ package com.nexusfiles.app.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nexusfiles.app.data.ModelRepository
 import com.nexusfiles.app.data.NexusCoreRepository
 import com.nexusfiles.app.data.ScanResultHolder
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,6 +23,7 @@ enum class SortOrder { Name, Date, Size }
 class SearchViewModel @Inject constructor(
     private val repository: NexusCoreRepository,
     private val scanResultHolder: ScanResultHolder,
+    private val modelRepository: ModelRepository,
 ) : ViewModel() {
 
     val query = MutableStateFlow("")
@@ -30,6 +32,10 @@ class SearchViewModel @Inject constructor(
 
     private val _results = MutableStateFlow<List<uniffi.nexus_core.ClassifiedFile>>(emptyList())
     val results: StateFlow<List<uniffi.nexus_core.ClassifiedFile>> = _results.asStateFlow()
+
+    private val _isSemanticActive = MutableStateFlow(false)
+    /** True when hybrid (semantic) search is being used instead of keyword search. */
+    val isSemanticActive: StateFlow<Boolean> = _isSemanticActive.asStateFlow()
 
     init {
         // Debounce query changes so we don't search on every keystroke.
@@ -41,10 +47,20 @@ class SearchViewModel @Inject constructor(
             ) { q, cat, sort -> Triple(q, cat, sort) }
                 .collect { (q, cat, sort) ->
                     val all = scanResultHolder.files
-                    val filtered = if (q.isBlank() && cat == null) {
-                        all
-                    } else {
-                        repository.searchFiles(all, q, cat)
+                    val filtered = when {
+                        q.isBlank() && cat == null -> {
+                            _isSemanticActive.value = false
+                            all
+                        }
+                        modelRepository.isEmbeddingsReady() -> {
+                            _isSemanticActive.value = true
+                            repository.hybridSearch(q, all, cat, 30)
+                                .getOrElse { repository.searchFiles(all, q, cat) }
+                        }
+                        else -> {
+                            _isSemanticActive.value = false
+                            repository.searchFiles(all, q, cat)
+                        }
                     }
                     _results.value = filtered.sortedWith(sort.comparator())
                 }

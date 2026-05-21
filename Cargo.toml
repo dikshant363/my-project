@@ -17,3 +17,8 @@ sha2     = "0.10"
 hex      = "0.4"
 rusqlite = { version = "0.32", features = ["bundled"] }
 uuid     = { version = "1", features = ["v4"] }
+ort      = { version = "=2.0.0-rc.12", features = ["download-binaries", "ndarray"] }
+tokenizers = "0.21"
+ndarray  = "0.17"
+tokio        = { version = "1", features = ["rt", "time"] }
+llama-cpp-2  = "0.1"

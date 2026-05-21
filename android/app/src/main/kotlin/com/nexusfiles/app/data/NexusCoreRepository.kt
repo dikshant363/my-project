@@ -23,6 +23,8 @@ import javax.inject.Singleton
 @Singleton
 class NexusCoreRepository @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val modelRepo: ModelRepository,
+    private val scanResultHolder: ScanResultHolder,
 ) {
 
     companion object {
@@ -141,4 +143,86 @@ class NexusCoreRepository @Inject constructor(
                 uniffi.nexus_core.applySuggestion(suggestion, dbPath)
             }
         }
+
+    // -------------------------------------------------------------------------
+    // R4 AI methods
+    // -------------------------------------------------------------------------
+
+    /**
+     * Embed and index [files] into the local vector DB using the on-device
+     * embeddings model. Returns the number of files successfully indexed.
+     */
+    suspend fun embedAndIndex(
+        files: List<uniffi.nexus_core.ClassifiedFile>,
+    ): Result<Int> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.embedAndIndex(
+                    files,
+                    modelRepo.vecDbPath(),
+                    modelRepo.embeddingsModelPath(),
+                    modelRepo.tokenizerPath(),
+                ).toInt()
+            }
+        }
+
+    /**
+     * Hybrid (keyword + semantic) search over [allFiles]. Falls back to an
+     * empty list on error. Returns up to [topK] results.
+     */
+    suspend fun hybridSearch(
+        query: String,
+        allFiles: List<uniffi.nexus_core.ClassifiedFile>,
+        categoryFilter: String?,
+        topK: Int = 20,
+    ): Result<List<uniffi.nexus_core.ClassifiedFile>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.hybridSearch(
+                    query,
+                    allFiles,
+                    modelRepo.vecDbPath(),
+                    modelRepo.embeddingsModelPath(),
+                    modelRepo.tokenizerPath(),
+                    categoryFilter,
+                    topK.toUInt(),
+                )
+            }
+        }
+
+    /**
+     * Send [messages] to the on-device LLM with file context retrieved from
+     * the vector DB.
+     */
+    suspend fun chatWithFiles(
+        messages: List<uniffi.nexus_core.ChatMessage>,
+    ): Result<uniffi.nexus_core.ChatResponse> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.chatWithFiles(
+                    messages,
+                    scanResultHolder.files,
+                    modelRepo.vecDbPath(),
+                    modelRepo.embeddingsModelPath(),
+                    modelRepo.tokenizerPath(),
+                    modelRepo.llmPath(),
+                )
+            }
+        }
+
+    /**
+     * Return the presence/load status for the three key model files.
+     * This is a synchronous call — suitable for a StateFlow initialiser.
+     */
+    fun getModelStatus(): List<uniffi.nexus_core.ModelStatus> =
+        runCatching {
+            uniffi.nexus_core.getModelStatus(
+                modelRepo.modelDir.absolutePath,
+                listOf(
+                    "all-MiniLM-L6-v2-q8.onnx",
+                    "tokenizer.json",
+                    "gemma-3-1b-q4_k_m.gguf",
+                ),
+            )
+        }.getOrDefault(emptyList())
 }

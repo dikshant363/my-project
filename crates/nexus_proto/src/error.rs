@@ -18,4 +18,10 @@ pub enum NexusError {
     ActionNotFound(String),
     #[error("undo failed: {0}")]
     UndoFailed(String),
+    #[error("model not loaded: {0}")]
+    ModelNotLoaded(String),
+    #[error("embedding failed: {0}")]
+    EmbeddingFailed(String),
+    #[error("LLM error: {0}")]
+    LlmError(String),
 }

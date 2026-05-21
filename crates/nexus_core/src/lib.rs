@@ -50,6 +50,27 @@ pub struct OrganizeSuggestion {
     pub reason: String,
 }
 
+#[derive(Debug, Clone)]
+pub struct ChatMessage {
+    pub role: String,
+    pub content: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct ChatResponse {
+    pub content: String,
+    pub cited_file_paths: Vec<String>,
+    pub tool_calls_made: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ModelStatus {
+    pub model_id: String,
+    pub present: bool,
+    pub loaded: bool,
+    pub size_bytes: u64,
+}
+
 uniffi::include_scaffolding!("nexus");
 
 use nexus_classifier::RuleClassifier;
@@ -330,6 +351,244 @@ pub fn apply_suggestion(
     move_file(suggestion.file_path, dst, db_path)
 }
 
+// ── Phase 2: AI functions ─────────────────────────────────────────────────────
+
+pub fn embed_and_index(
+    files: Vec<ClassifiedFile>,
+    vec_db_path: String,
+    model_path: String,
+    tokenizer_path: String,
+) -> Result<u32, NexusError> {
+    if files.is_empty() {
+        return Ok(0);
+    }
+    let model = nexus_embeddings::EmbeddingModel::load(
+        std::path::Path::new(&model_path),
+        std::path::Path::new(&tokenizer_path),
+    )?;
+    let db = nexus_vecdb::VecDb::open(std::path::Path::new(&vec_db_path), model.dims())?;
+    let mut count = 0u32;
+    for file in &files {
+        let text = format!(
+            "{} {} {}",
+            file.name,
+            file.category,
+            file.subcategory.as_deref().unwrap_or("")
+        );
+        let embedding = model.embed(&text)?;
+        let metadata = serde_json::to_string(&serde_json::json!({
+            "path": file.path, "category": file.category
+        }))
+        .unwrap_or_default();
+        db.upsert(&file.path, &embedding, &metadata)?;
+        count += 1;
+    }
+    Ok(count)
+}
+
+pub fn semantic_search(
+    query: String,
+    all_files: Vec<ClassifiedFile>,
+    vec_db_path: String,
+    model_path: String,
+    tokenizer_path: String,
+    top_k: u32,
+) -> Result<Vec<ClassifiedFile>, NexusError> {
+    let model = nexus_embeddings::EmbeddingModel::load(
+        std::path::Path::new(&model_path),
+        std::path::Path::new(&tokenizer_path),
+    )?;
+    let db = nexus_vecdb::VecDb::open(std::path::Path::new(&vec_db_path), model.dims())?;
+    let query_vec = model.embed(&query)?;
+    let hits = db.search(&query_vec, top_k as usize)?;
+    let hit_paths: std::collections::HashSet<String> = hits.iter().map(|h| h.id.clone()).collect();
+    Ok(all_files
+        .into_iter()
+        .filter(|f| hit_paths.contains(&f.path))
+        .collect())
+}
+
+pub fn hybrid_search(
+    query: String,
+    all_files: Vec<ClassifiedFile>,
+    vec_db_path: String,
+    model_path: String,
+    tokenizer_path: String,
+    category_filter: Option<String>,
+    top_k: u32,
+) -> Result<Vec<ClassifiedFile>, NexusError> {
+    // Phase 1 keyword results
+    let keyword_results = search_files(all_files.clone(), query.clone(), category_filter);
+
+    // Semantic results (if db exists and is non-empty)
+    let semantic_results = if std::path::Path::new(&vec_db_path).exists() {
+        semantic_search(
+            query,
+            all_files,
+            vec_db_path,
+            model_path,
+            tokenizer_path,
+            top_k,
+        )
+        .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+
+    // Merge: semantic first, then keyword additions, deduplicated
+    let mut seen = std::collections::HashSet::new();
+    let mut merged: Vec<ClassifiedFile> = Vec::new();
+    for file in semantic_results.into_iter().chain(keyword_results) {
+        if seen.insert(file.path.clone()) {
+            merged.push(file);
+        }
+        if merged.len() >= top_k as usize {
+            break;
+        }
+    }
+    Ok(merged)
+}
+
+pub fn chat_with_files(
+    messages: Vec<ChatMessage>,
+    all_files: Vec<ClassifiedFile>,
+    vec_db_path: String,
+    model_path: String,
+    tokenizer_path: String,
+    llm_path: String,
+) -> Result<ChatResponse, NexusError> {
+    if !std::path::Path::new(&llm_path).exists() {
+        return Err(NexusError::ModelNotLoaded(format!(
+            "LLM not found at {llm_path}"
+        )));
+    }
+
+    let llm_manager = nexus_llm::LlamaModelManager::new(
+        std::path::PathBuf::from(&llm_path),
+        nexus_llm::LlamaParams::default(),
+    );
+
+    // Convert Phase 2 ChatMessage to nexus_llm::ChatMessage
+    let llm_messages: Vec<nexus_llm::ChatMessage> = messages
+        .iter()
+        .map(|m| nexus_llm::ChatMessage {
+            role: m.role.clone(),
+            content: m.content.clone(),
+        })
+        .collect();
+
+    let mut tool_calls_made: Vec<String> = Vec::new();
+    let mut cited_paths: Vec<String> = Vec::new();
+    let mut working_messages = llm_messages;
+
+    // Add system prompt
+    working_messages.insert(
+        0,
+        nexus_llm::ChatMessage {
+            role: "system".to_string(),
+            content: format!(
+                "You are Nexus Files AI. Help the user find and organize files. \
+                 You have access to {} files. When searching, use [TOOL: search_files query=\"...\"].",
+                all_files.len()
+            ),
+        },
+    );
+
+    let mut final_response = String::new();
+
+    for _round in 0..3 {
+        let response = llm_manager.chat(&working_messages, 512)?;
+
+        // Parse tool calls: [TOOL: search_files query="..."]
+        if let Some(start) = response.find("[TOOL: search_files query=\"") {
+            let rest = &response[start + 27..];
+            if let Some(end) = rest.find('"') {
+                let tool_query = &rest[..end];
+                let description = format!("Searching for \"{tool_query}\"…");
+                tool_calls_made.push(description);
+
+                // Execute: keyword search (semantic if db exists)
+                let results = if std::path::Path::new(&vec_db_path).exists() {
+                    semantic_search(
+                        tool_query.to_string(),
+                        all_files.clone(),
+                        vec_db_path.clone(),
+                        model_path.clone(),
+                        tokenizer_path.clone(),
+                        5,
+                    )
+                    .unwrap_or_default()
+                } else {
+                    search_files(all_files.clone(), tool_query.to_string(), None)
+                        .into_iter()
+                        .take(5)
+                        .collect()
+                };
+
+                // Cite found files
+                for f in &results {
+                    cited_paths.push(f.path.clone());
+                }
+
+                // Append tool result to messages
+                let tool_result = results
+                    .iter()
+                    .map(|f| format!("- {} ({})", f.name, f.category))
+                    .collect::<Vec<_>>()
+                    .join("\n");
+
+                working_messages.push(nexus_llm::ChatMessage {
+                    role: "assistant".to_string(),
+                    content: response.clone(),
+                });
+                working_messages.push(nexus_llm::ChatMessage {
+                    role: "user".to_string(),
+                    content: format!(
+                        "Search results:\n{tool_result}\nNow answer the original question."
+                    ),
+                });
+                continue;
+            }
+        }
+
+        // No tool call — this is the final answer
+        final_response = response;
+        break;
+    }
+
+    if final_response.is_empty() {
+        // If we exhausted rounds, use last response
+        final_response = llm_manager.chat(&working_messages, 256)?;
+    }
+
+    Ok(ChatResponse {
+        content: final_response,
+        cited_file_paths: cited_paths,
+        tool_calls_made,
+    })
+}
+
+pub fn get_model_status(model_dir: String, expected_filenames: Vec<String>) -> Vec<ModelStatus> {
+    expected_filenames
+        .iter()
+        .map(|filename| {
+            let path = std::path::Path::new(&model_dir).join(filename);
+            let present = path.exists();
+            let size_bytes = if present {
+                std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0)
+            } else {
+                0
+            };
+            ModelStatus {
+                model_id: filename.clone(),
+                present,
+                loaded: false,
+                size_bytes,
+            }
+        })
+        .collect()
+}
+
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
@@ -494,5 +753,80 @@ mod tests {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         make_cf(&name, path, "Documents")
+    }
+
+    // ── Phase 2 tests ─────────────────────────────────────────────────────────
+
+    #[test]
+    fn get_model_status_returns_absent_for_empty_dir() {
+        let dir = TempDir::new().unwrap();
+        let statuses = get_model_status(
+            dir.path().to_string_lossy().into_owned(),
+            vec!["model.onnx".to_string()],
+        );
+        assert_eq!(statuses.len(), 1);
+        assert!(!statuses[0].present);
+    }
+
+    #[test]
+    fn hybrid_search_returns_keyword_results_when_no_vec_db() {
+        let files = vec![
+            make_cf_conf("photo.jpg", "/sdcard/photo.jpg", "Images", 90.0),
+            make_cf_conf("doc.pdf", "/sdcard/doc.pdf", "Documents", 90.0),
+        ];
+        let results = hybrid_search(
+            "photo".to_string(),
+            files,
+            "/nonexistent/vec.db".to_string(),
+            "/nonexistent/model.onnx".to_string(),
+            "/nonexistent/tokenizer.json".to_string(),
+            None,
+            10,
+        )
+        .unwrap();
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].name, "photo.jpg");
+    }
+
+    #[test]
+    fn search_files_still_works_without_models() {
+        let files = vec![
+            make_cf_conf("invoice.pdf", "/sdcard/invoice.pdf", "Finance", 85.0),
+            make_cf_conf("photo.jpg", "/sdcard/photo.jpg", "Images", 90.0),
+        ];
+        let results = search_files(files, "invoice".to_string(), None);
+        assert_eq!(results.len(), 1);
+    }
+
+    #[test]
+    fn embed_and_index_zero_files_returns_zero() {
+        let dir = TempDir::new().unwrap();
+        let result = embed_and_index(
+            vec![],
+            dir.path().join("vec.db").to_string_lossy().into_owned(),
+            "/nonexistent/model.onnx".to_string(),
+            "/nonexistent/tokenizer.json".to_string(),
+        );
+        assert_eq!(result.unwrap(), 0);
+    }
+
+    #[test]
+    fn chat_with_files_errors_when_llm_missing() {
+        let result = chat_with_files(
+            vec![ChatMessage {
+                role: "user".to_string(),
+                content: "Hello".to_string(),
+            }],
+            vec![],
+            "/nonexistent/vec.db".to_string(),
+            "/nonexistent/model.onnx".to_string(),
+            "/nonexistent/tokenizer.json".to_string(),
+            "/nonexistent/llm.gguf".to_string(),
+        );
+        assert!(result.is_err());
+        assert!(matches!(
+            result.unwrap_err(),
+            nexus_proto::NexusError::ModelNotLoaded(_)
+        ));
     }
 }

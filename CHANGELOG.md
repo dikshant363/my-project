@@ -6,6 +6,62 @@ Versioning: [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.3.0] — 2026-05-21 — Phase 2: AI Core
+
+### Added
+
+**Rust: `nexus_embeddings` crate**
+- `EmbeddingModel`: loads all-MiniLM-L6-v2 quantized ONNX model via `ort` 2.0.0-rc.12 + `tokenizers` 0.21.
+- Mean-pooled, L2-normalized 384-dim sentence embeddings. `embed()`, `embed_batch()`.
+- 3 unit tests (2 error-path, 1 ignore-guarded integration test).
+
+**Rust: `nexus_vecdb` crate**
+- `VecDb`: SQLite BLOB storage for embeddings with brute-force cosine similarity search.
+- `upsert`, `search` (top-k ordered), `count`, `clear`.
+- 9 unit tests covering CRUD, ordering, overwrite, dimension mismatch.
+- Decision: brute-force cosine over sqlite-vec extension — avoids Android JNI extension loading; ~15ms at 50k×384-dim.
+
+**Rust: `nexus_llm` crate**
+- `LlamaSession` + `LlamaModelManager`: wraps llama-cpp-2 v0.1.146 with Gemma-3 chat template.
+- `LlamaSampler` chain (temp → top-p → dist), token-by-token generation loop.
+- 60-second idle unload via `unload_if_idle`. Feature-gated by `[features] llm` (requires cmake).
+- 7 unit tests (error paths, serde, template formatting, idle unload).
+
+**Rust: `nexus_core` UDL extensions**
+- New functions: `embed_and_index`, `semantic_search`, `hybrid_search`, `chat_with_files`, `get_model_status`.
+- New dictionaries: `ChatMessage`, `ChatResponse`, `ModelStatus`.
+- `NexusError` extended with: `ModelNotLoaded`, `EmbeddingFailed`, `LlmError`.
+- 5 integration tests (hybrid fallback, empty index, missing model errors).
+
+**Android: Model download flow (A1)**
+- `ModelManifest.kt` + `ModelRepository.kt`: manifest parsing, DownloadManager-based download, SHA-256 verification, path helpers.
+- `ModelSetupScreen` + `ModelSetupViewModel`: model list, per-model download progress, "Continue" gated on required models.
+- INTERNET permission in `AndroidManifest.xml` (model download only; see PRD §2, §6.2).
+- `manifest.json` checked into `models/` and served via Android assets.
+
+**Android: Chat + Semantic Search (A2)**
+- `ChatScreen` + `ChatViewModel`: full conversational UI with user/assistant bubbles, tool-call chips, citation chips, "Warming up…" state, `ModelNotReady` prompt.
+- `SearchViewModel` upgraded to `hybridSearch` (semantic + keyword) when embeddings model is present; keyword fallback otherwise. `isSemanticActive` StateFlow exposed.
+- `ScanViewModel`: triggers background `embedAndIndex` after scan when embeddings are ready.
+- `NexusCoreRepository`: added `embedAndIndex`, `hybridSearch`, `chatWithFiles`, `getModelStatus` methods.
+
+**CI**
+- `.github/workflows/ci.yml`: added `apt-get install cmake` step for llama-cpp-2 C++ compilation.
+
+**Docs**
+- `docs/specs/2026-05-21-phase2-ai-core.md` — Phase 2 spec.
+- `models/manifest.json` — model catalogue (URLs, sizes, SHA-256 placeholders).
+
+### Tests
+- 62 Rust tests (all passing, 3 ignored pending real model files).
+- Android: 26 JVM unit tests across 7 ViewModel test classes (all passing).
+- Lint: 0 errors.
+
+### Phase 2 exit criterion
+✅ Chat screen operational; semantic search uses hybrid embeddings + keyword when models are present, gracefully falls back to keyword-only when not.
+
+---
+
 ## [0.2.0] — 2026-05-21 — Phase 1: Android MVP
 
 ### Added

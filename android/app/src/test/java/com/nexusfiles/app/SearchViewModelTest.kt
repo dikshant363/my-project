@@ -1,9 +1,11 @@
 package com.nexusfiles.app
 
+import com.nexusfiles.app.data.ModelRepository
 import com.nexusfiles.app.data.NexusCoreRepository
 import com.nexusfiles.app.data.ScanResultHolder
 import com.nexusfiles.app.ui.search.SearchViewModel
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +43,11 @@ class SearchViewModelTest {
             reason = "test",
         )
 
+    private fun modelRepo(embeddingsReady: Boolean = false): ModelRepository =
+        mockk<ModelRepository>().also {
+            every { it.isEmbeddingsReady() } returns embeddingsReady
+        }
+
     @Test
     fun `ScanResultHolder has 5 files — all returned when query is blank`() = runTest {
         val files = List(5) { makeFile("file$it.jpg") }
@@ -49,7 +56,7 @@ class SearchViewModelTest {
         // searchFiles not called for blank query
         coEvery { repository.searchFiles(any(), any(), any()) } coAnswers { emptyList() }
 
-        val viewModel = SearchViewModel(repository, holder)
+        val viewModel = SearchViewModel(repository, holder, modelRepo())
         advanceUntilIdle()
 
         assertEquals(5, viewModel.results.value.size)
@@ -65,7 +72,7 @@ class SearchViewModelTest {
         coEvery { repository.searchFiles(any(), any(), any()) } coAnswers { emptyList() }
         coEvery { repository.searchFiles(any(), eq("photo"), isNull()) } coAnswers { photoFiles }
 
-        val viewModel = SearchViewModel(repository, holder)
+        val viewModel = SearchViewModel(repository, holder, modelRepo())
         advanceUntilIdle()
 
         viewModel.setQuery("photo")
@@ -89,7 +96,7 @@ class SearchViewModelTest {
         coEvery { repository.searchFiles(any(), any(), any()) } coAnswers { emptyList() }
         coEvery { repository.searchFiles(any(), eq(""), eq("Documents")) } coAnswers { docFiles }
 
-        val viewModel = SearchViewModel(repository, holder)
+        val viewModel = SearchViewModel(repository, holder, modelRepo())
         advanceUntilIdle()
 
         viewModel.setCategoryFilter("Documents")

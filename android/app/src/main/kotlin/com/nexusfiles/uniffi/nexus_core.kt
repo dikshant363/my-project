@@ -170,3 +170,99 @@ fun getSuggestions(files: List<ClassifiedFile>): List<OrganizeSuggestion> {
 fun applySuggestion(suggestion: OrganizeSuggestion, dbPath: String): String {
     throw RuntimeException("UniFFI stub — run generate.sh to replace")
 }
+
+// ============================================================================
+// R4 Extensions — semantic search, chat, embeddings, model status
+// ============================================================================
+
+/** A chat message with a role ("user" or "assistant") and text content. */
+data class ChatMessage(
+    val role: String,
+    val content: String,
+)
+
+/** Response from the on-device LLM chat call. */
+data class ChatResponse(
+    val content: String,
+    val citedFilePaths: List<String>,
+    val toolCallsMade: List<String>,
+)
+
+/** Status of a single on-device model file. */
+data class ModelStatus(
+    val modelId: String,
+    val present: Boolean,
+    val loaded: Boolean,
+    val sizeBytes: ULong,
+)
+
+/**
+ * Embed and index [files] into a local vector DB at [vecDbPath].
+ * Returns the number of files indexed.
+ */
+fun embedAndIndex(
+    files: List<ClassifiedFile>,
+    vecDbPath: String,
+    modelPath: String,
+    tokenizerPath: String,
+): UInt {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/**
+ * Run a semantic (embedding-based) search over [allFiles].
+ * Returns up to [topK] results ranked by similarity.
+ */
+fun semanticSearch(
+    query: String,
+    allFiles: List<ClassifiedFile>,
+    vecDbPath: String,
+    modelPath: String,
+    tokenizerPath: String,
+    topK: UInt,
+): List<ClassifiedFile> {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/**
+ * Run a hybrid (keyword + semantic) search over [allFiles] with an optional
+ * [categoryFilter]. Returns up to [topK] results.
+ */
+fun hybridSearch(
+    query: String,
+    allFiles: List<ClassifiedFile>,
+    vecDbPath: String,
+    modelPath: String,
+    tokenizerPath: String,
+    categoryFilter: String?,
+    topK: UInt,
+): List<ClassifiedFile> {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/**
+ * Send [messages] to the on-device LLM with file context provided via
+ * retrieval from the vector DB. Returns the model's response, cited file
+ * paths, and any tool calls the model made.
+ */
+fun chatWithFiles(
+    messages: List<ChatMessage>,
+    allFiles: List<ClassifiedFile>,
+    vecDbPath: String,
+    modelPath: String,
+    tokenizerPath: String,
+    llmPath: String,
+): ChatResponse {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/**
+ * Return the status of each model file listed in [expectedFilenames] inside
+ * [modelDir].
+ */
+fun getModelStatus(
+    modelDir: String,
+    expectedFilenames: List<String>,
+): List<ModelStatus> {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}

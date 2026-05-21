@@ -1,7 +1,9 @@
 package com.nexusfiles.app.di
 
 import android.content.Context
+import com.nexusfiles.app.data.ModelRepository
 import com.nexusfiles.app.data.NexusCoreRepository
+import com.nexusfiles.app.data.ScanResultHolder
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,7 +27,15 @@ object AppModule {
     @Singleton
     fun provideNexusCoreRepository(
         @ApplicationContext context: Context,
-    ): NexusCoreRepository = NexusCoreRepository(context)
+        modelRepository: ModelRepository,
+        scanResultHolder: ScanResultHolder,
+    ): NexusCoreRepository = NexusCoreRepository(context, modelRepository, scanResultHolder)
+
+    @Provides
+    @Singleton
+    fun provideModelRepository(
+        @ApplicationContext context: Context,
+    ): ModelRepository = ModelRepository(context)
 
     @Provides
     @MainDispatcher

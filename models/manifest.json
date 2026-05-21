@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "all-minilm-l6-v2-quantized",
+      "type": "embeddings",
+      "filename": "all-MiniLM-L6-v2-q8.onnx",
+      "displayName": "Semantic Search Model",
+      "description": "Enables smart semantic search (23 MB)",
+      "url": "https://huggingface.co/optimum/all-MiniLM-L6-v2/resolve/main/model_quantized.onnx",
+      "sha256": "PLACEHOLDER_VERIFY_AT_DOWNLOAD",
+      "sizeBytes": 23000000,
+      "required": true,
+      "minRamGb": 0
+    },
+    {
+      "id": "all-minilm-tokenizer",
+      "type": "tokenizer",
+      "filename": "tokenizer.json",
+      "displayName": "Tokenizer",
+      "description": "Required for semantic search (0.5 MB)",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/main/tokenizer.json",
+      "sha256": "PLACEHOLDER_VERIFY_AT_DOWNLOAD",
+      "sizeBytes": 466000,
+      "required": true,
+      "minRamGb": 0
+    },
+    {
+      "id": "gemma-3-1b-q4km",
+      "type": "llm",
+      "filename": "gemma-3-1b-q4_k_m.gguf",
+      "displayName": "Gemma 3 1B (default)",
+      "description": "Powers Chat with Files on 4 GB+ phones (862 MB)",
+      "url": "https://huggingface.co/google/gemma-3-1b-it-qat-q4_k_m-gguf/resolve/main/gemma-3-1b-it-qat-q4_k_m.gguf",
+      "sha256": "PLACEHOLDER_VERIFY_AT_DOWNLOAD",
+      "sizeBytes": 862000000,
+      "required": false,
+      "minRamGb": 4
+    },
+    {
+      "id": "gemma-3-4b-q4km",
+      "type": "llm",
+      "filename": "gemma-3-4b-q4_k_m.gguf",
+      "displayName": "Gemma 3 4B (high quality)",
+      "description": "Higher quality chat on 6 GB+ phones (2.5 GB)",
+      "url": "https://huggingface.co/google/gemma-3-4b-it-qat-q4_k_m-gguf/resolve/main/gemma-3-4b-it-qat-q4_k_m.gguf",
+      "sha256": "PLACEHOLDER_VERIFY_AT_DOWNLOAD",
+      "sizeBytes": 2500000000,
+      "required": false,
+      "minRamGb": 6
+    }
+  ]
+}

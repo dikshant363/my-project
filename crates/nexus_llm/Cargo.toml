@@ -1,0 +1,30 @@
+[package]
+name = "nexus_llm"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+# BUILD REQUIREMENTS:
+# The "llm" feature (enabled by default) compiles llama.cpp C++ from source.
+# This requires cmake and a C++ compiler (clang or gcc).
+#   macOS:  brew install cmake
+#   Linux:  apt-get install cmake build-essential
+# Android cross-compilation via cargo-ndk uses NDK clang++ automatically.
+#
+# To build without the LLM (e.g., on a machine without cmake):
+#   cargo build -p nexus_llm --no-default-features
+
+[features]
+default = ["llm"]
+llm = ["dep:llama-cpp-2", "dep:encoding_rs"]
+
+[dependencies]
+nexus_proto = { path = "../nexus_proto" }
+llama-cpp-2  = { version = "0.1", optional = true }
+encoding_rs  = { version = "0.8", optional = true }
+serde.workspace = true
+serde_json.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

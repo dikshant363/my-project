@@ -22,7 +22,15 @@
         Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION.
     -->
 
-    <!-- NO INTERNET permission — Nexus Files is strictly offline after install. -->
+    <!--
+        INTERNET is used ONLY for the one-time, user-initiated model download flow.
+        After models are stored in app-private storage, this permission is not used.
+        For sideloaded production deployments, remove this line post-download.
+        Reference: PRD §2 constraint 1, §6.2.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Needed to check if WiFi is available before user initiates a model download. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".NexusApplication"

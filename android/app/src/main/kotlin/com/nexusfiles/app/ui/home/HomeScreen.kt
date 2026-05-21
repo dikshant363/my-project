@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -66,6 +68,8 @@ fun HomeScreen(
     onDuplicatesClick: () -> Unit = {},
     onHistoryClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
+    onAiSetupClick: () -> Unit = {},
+    onChatClick: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -128,6 +132,7 @@ fun HomeScreen(
             when (val state = uiState) {
                 is HomeUiState.Idle -> IdleHomeContent(
                     onScanClick = { launcher.launch(permissions) },
+                    onAiSetupClick = onAiSetupClick,
                 )
 
                 is HomeUiState.Loading -> LoadingContent()
@@ -139,6 +144,8 @@ fun HomeScreen(
                     onSearchClick = onSearchClick,
                     onDuplicatesClick = onDuplicatesClick,
                     onHistoryClick = onHistoryClick,
+                    onAiSetupClick = onAiSetupClick,
+                    onChatClick = onChatClick,
                 )
 
                 is HomeUiState.Error -> ErrorContent(message = state.message)
@@ -152,7 +159,10 @@ fun HomeScreen(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun IdleHomeContent(onScanClick: () -> Unit) {
+private fun IdleHomeContent(
+    onScanClick: () -> Unit,
+    onAiSetupClick: () -> Unit = {},
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -183,6 +193,8 @@ private fun IdleHomeContent(onScanClick: () -> Unit) {
         ) {
             Text("Scan My Files")
         }
+        Spacer(modifier = Modifier.height(16.dp))
+        AiSetupBanner(onAiSetupClick = onAiSetupClick)
     }
 }
 
@@ -222,12 +234,16 @@ private fun DataHomeContent(
     onSearchClick: () -> Unit,
     onDuplicatesClick: () -> Unit,
     onHistoryClick: () -> Unit,
+    onAiSetupClick: () -> Unit = {},
+    onChatClick: () -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        item { ChatInputBar(onChatClick = onChatClick) }
+        item { AiSetupBanner(onAiSetupClick = onAiSetupClick) }
         item { StorageRingSection(stats = stats) }
         item {
             QuickActionsRow(
@@ -410,6 +426,92 @@ private fun CategoryCard(category: String, bytes: Long) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Chat Input Bar
+// ---------------------------------------------------------------------------
+
+/**
+ * A tappable bar on the Home screen that navigates to the Chat screen.
+ * Renders like a search/input field but acts as a button — it never
+ * accepts keyboard input itself.
+ */
+@Composable
+private fun ChatInputBar(onChatClick: () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(onClick = onChatClick)
+            .semantics { contentDescription = "Ask anything about your files — tap to open chat" },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                Icons.Default.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "Ask anything about your files…",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// AI Setup Banner
+// ---------------------------------------------------------------------------
+
+/**
+ * Shown on the home screen when AI models have not been downloaded yet.
+ * Tapping it navigates to the ModelSetup screen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AiSetupBanner(onAiSetupClick: () -> Unit) {
+    ElevatedCard(
+        onClick = onAiSetupClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = "Set up AI features — tap to download models" },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(
+                Icons.Default.Star,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Set up AI features",
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = "Download models to enable semantic search and chat",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

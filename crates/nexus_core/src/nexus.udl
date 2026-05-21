@@ -42,6 +42,57 @@ namespace nexus_core {
     // ── Apply a suggestion (move + WAL) ───────────────────────
     [Throws=NexusError]
     string apply_suggestion(OrganizeSuggestion suggestion, string db_path);
+
+    // ── New Phase 2 namespace functions ───────────────────────────────────────
+
+    // Index files with embeddings (returns count of indexed files)
+    [Throws=NexusError]
+    u32 embed_and_index(
+        sequence<ClassifiedFile> files,
+        string vec_db_path,
+        string model_path,
+        string tokenizer_path
+    );
+
+    // Pure semantic similarity search
+    [Throws=NexusError]
+    sequence<ClassifiedFile> semantic_search(
+        string query,
+        sequence<ClassifiedFile> all_files,
+        string vec_db_path,
+        string model_path,
+        string tokenizer_path,
+        u32 top_k
+    );
+
+    // Hybrid search: keyword + semantic, merged by rank
+    [Throws=NexusError]
+    sequence<ClassifiedFile> hybrid_search(
+        string query,
+        sequence<ClassifiedFile> all_files,
+        string vec_db_path,
+        string model_path,
+        string tokenizer_path,
+        string? category_filter,
+        u32 top_k
+    );
+
+    // LLM chat with tool-calling over the file index
+    [Throws=NexusError]
+    ChatResponse chat_with_files(
+        sequence<ChatMessage> messages,
+        sequence<ClassifiedFile> all_files,
+        string vec_db_path,
+        string model_path,
+        string tokenizer_path,
+        string llm_path
+    );
+
+    // Check which models are present on disk
+    sequence<ModelStatus> get_model_status(
+        string model_dir,
+        sequence<string> expected_filenames
+    );
 };
 
 [Error]
@@ -54,6 +105,9 @@ enum NexusError {
     "HistoryDbError",
     "ActionNotFound",
     "UndoFailed",
+    "ModelNotLoaded",
+    "EmbeddingFailed",
+    "LlmError",
 };
 
 dictionary ClassifiedFile {
@@ -94,4 +148,24 @@ dictionary OrganizeSuggestion {
     string? subcategory;
     float confidence;
     string reason;
+};
+
+// ── New Phase 2 dictionaries ───────────────────────────────────────────────
+
+dictionary ChatMessage {
+    string role;
+    string content;
+};
+
+dictionary ChatResponse {
+    string content;
+    sequence<string> cited_file_paths;
+    sequence<string> tool_calls_made;
+};
+
+dictionary ModelStatus {
+    string model_id;
+    boolean present;
+    boolean loaded;
+    u64 size_bytes;
 };
