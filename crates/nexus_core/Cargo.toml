@@ -11,7 +11,13 @@ crate-type = ["cdylib", "rlib"]
 nexus_proto = { path = "../nexus_proto" }
 nexus_scanner = { path = "../nexus_scanner" }
 nexus_classifier = { path = "../nexus_classifier" }
+nexus_dedup = { path = "../nexus_dedup" }
+nexus_history = { path = "../nexus_history" }
 uniffi = { workspace = true, features = ["build"] }
+uuid = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
 
 [build-dependencies]
 uniffi = { workspace = true, features = ["build"] }

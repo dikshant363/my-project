@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +16,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
@@ -32,22 +46,31 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
+fun HomeScreen(
+    onScanClick: () -> Unit = {},
+    onSuggestionsClick: () -> Unit = {},
+    onSearchClick: () -> Unit = {},
+    onDuplicatesClick: () -> Unit = {},
+    onHistoryClick: () -> Unit = {},
+    onSettingsClick: () -> Unit = {},
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsState()
 
     // Select the appropriate permissions depending on API level.
-    // On API 33+ we request granular media permissions; below that we use the
-    // legacy READ_EXTERNAL_STORAGE (already constrained to maxSdkVersion=32 in
-    // the manifest so the system won't grant it on API 33+).
     val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         arrayOf(
             Manifest.permission.READ_MEDIA_IMAGES,
@@ -61,8 +84,10 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        // Proceed if at least one permission was granted.
-        if (results.values.any { it }) viewModel.scan()
+        if (results.values.any { it }) {
+            viewModel.scan()
+            onScanClick()
+        }
     }
 
     Scaffold(
@@ -70,70 +95,226 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
             TopAppBar(
                 title = { Text("Nexus Files") },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                )
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
+                actions = {
+                    IconButton(
+                        onClick = onSettingsClick,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .semantics { contentDescription = "Open settings" },
+                    ) {
+                        Icon(Icons.Default.Settings, contentDescription = null)
+                    }
+                },
             )
-        }
+        },
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                text = { Text("Scan") },
+                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                onClick = { launcher.launch(permissions) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Start a new file scan" },
+            )
+        },
     ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentAlignment = Alignment.Center
         ) {
             when (val state = uiState) {
-                is HomeUiState.Idle -> {
-                    // Minimum 48dp touch target enforced by Button's default intrinsic height.
-                    Button(
-                        onClick = { launcher.launch(permissions) },
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .semantics { contentDescription = "Scan device files" }
-                    ) {
-                        Text("Scan My Files")
-                    }
-                }
+                is HomeUiState.Idle -> IdleHomeContent(
+                    onScanClick = { launcher.launch(permissions) },
+                )
 
-                is HomeUiState.Loading -> {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.semantics {
-                                contentDescription = "Scanning files, please wait"
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Scanning…")
-                    }
-                }
+                is HomeUiState.Loading -> LoadingContent()
 
-                is HomeUiState.Success -> {
-                    if (state.files.isEmpty()) {
-                        Text(
-                            text = "No files found.",
-                            modifier = Modifier.semantics {
-                                contentDescription = "No files found"
-                            }
-                        )
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(state.files, key = { it.path }) { file ->
-                                FileCard(file = file)
-                            }
-                        }
-                    }
-                }
+                is HomeUiState.HasData -> DataHomeContent(
+                    stats = state.stats,
+                    files = state.files,
+                    onSuggestionsClick = onSuggestionsClick,
+                    onSearchClick = onSearchClick,
+                    onDuplicatesClick = onDuplicatesClick,
+                    onHistoryClick = onHistoryClick,
+                )
 
-                is HomeUiState.Error -> {
+                is HomeUiState.Error -> ErrorContent(message = state.message)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Sub-composables
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun IdleHomeContent(onScanClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        // App icon placeholder — 72dp canvas circle in primary color.
+        Canvas(
+            modifier = Modifier
+                .size(72.dp)
+                .semantics { contentDescription = "Nexus Files app icon" },
+        ) {
+            drawCircle(color = Color(0xFF5C6BC0))
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "Your files, finally understood.",
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(32.dp))
+        Button(
+            onClick = onScanClick,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = "Scan device files" },
+        ) {
+            Text("Scan My Files")
+        }
+    }
+}
+
+@Composable
+private fun LoadingContent() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(
+                modifier = Modifier.semantics {
+                    contentDescription = "Scanning files, please wait"
+                },
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("Scanning…")
+        }
+    }
+}
+
+@Composable
+private fun ErrorContent(message: String) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(
+            text = "Error: $message",
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics {
+                contentDescription = "Scan error: $message"
+            },
+        )
+    }
+}
+
+@Composable
+private fun DataHomeContent(
+    stats: StorageStats,
+    files: List<uniffi.nexus_core.ClassifiedFile>,
+    onSuggestionsClick: () -> Unit,
+    onSearchClick: () -> Unit,
+    onDuplicatesClick: () -> Unit,
+    onHistoryClick: () -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item { StorageRingSection(stats = stats) }
+        item {
+            QuickActionsRow(
+                onSuggestionsClick = onSuggestionsClick,
+                onDuplicatesClick = onDuplicatesClick,
+                onSearchClick = onSearchClick,
+            )
+        }
+        item { CategoryGrid(stats = stats) }
+    }
+}
+
+@Composable
+private fun StorageRingSection(stats: StorageStats) {
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val error = MaterialTheme.colorScheme.error
+
+    val usedFraction = if (stats.totalBytes > 0L) {
+        stats.usedBytes.toFloat() / stats.totalBytes.toFloat()
+    } else 0f
+
+    val ringColor = when {
+        stats.totalBytes == 0L -> primary
+        usedFraction > 0.90f -> error
+        usedFraction > 0.75f -> tertiary
+        else -> primary
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = "Storage: ${stats.fileCount} files indexed"
+            },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Canvas(modifier = Modifier.size(120.dp)) {
+                val strokePx = 16.dp.toPx()
+                val inset = strokePx / 2f
+                val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                val topLeft = Offset(inset, inset)
+                // Background track
+                drawArc(
+                    color = Color.LightGray,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+                // Used arc
+                if (usedFraction > 0f) {
+                    drawArc(
+                        color = ringColor,
+                        startAngle = -90f,
+                        sweepAngle = 360f * usedFraction,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                    )
+                }
+            }
+            Column {
+                Text(
+                    text = "${stats.fileCount} files",
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                if (stats.totalBytes > 0L) {
                     Text(
-                        text = "Error: ${state.message}",
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics {
-                            contentDescription = "Scan error: ${state.message}"
-                        }
+                        text = "${formatBytes(stats.usedBytes)} used",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        text = "${formatBytes(stats.usedBytes)} indexed",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -142,70 +323,104 @@ fun HomeScreen(viewModel: HomeViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun FileCard(file: uniffi.nexus_core.ClassifiedFile) {
-    val confidence = (file.confidence * 100).roundToInt()
-    val subcategoryLabel = file.subcategory ?: ""
-    val description = buildString {
-        append(file.name)
-        append(", ")
-        append(file.category)
-        if (subcategoryLabel.isNotEmpty()) {
-            append(", ")
-            append(subcategoryLabel)
-        }
-        append(", ")
-        append(confidence)
-        append("% confidence")
+private fun QuickActionsRow(
+    onSuggestionsClick: () -> Unit,
+    onDuplicatesClick: () -> Unit,
+    onSearchClick: () -> Unit,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        SuggestionChip(
+            onClick = onSuggestionsClick,
+            label = { Text("Suggestions") },
+            icon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = "View AI organize suggestions" },
+        )
+        SuggestionChip(
+            onClick = onDuplicatesClick,
+            label = { Text("Duplicates") },
+            icon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = "Find duplicate files" },
+        )
+        SuggestionChip(
+            onClick = onSearchClick,
+            label = { Text("Search") },
+            icon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = "Search files" },
+        )
     }
+}
 
-    // ElevatedCard is the touch-target container; minimum height guaranteed by
-    // the padding + content inside (name text + chips row ≥ 48dp).
+@Composable
+private fun CategoryGrid(stats: StorageStats) {
+    val categories = stats.usedByCategory.entries.toList()
+    if (categories.isEmpty()) return
+
+    Text(
+        text = "Categories",
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
+    // LazyVerticalGrid inside a LazyColumn requires a fixed height; use a
+    // calculated height based on row count so the outer scroll handles paging.
+    val rowCount = (categories.size + 1) / 2
+    val itemHeight = 80.dp
+    val spacing = 8.dp
+    val gridHeight = itemHeight * rowCount + spacing * (rowCount - 1).coerceAtLeast(0)
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(gridHeight),
+        verticalArrangement = Arrangement.spacedBy(spacing),
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        userScrollEnabled = false, // outer LazyColumn handles scrolling
+    ) {
+        items(categories, key = { it.key }) { (category, bytes) ->
+            CategoryCard(category = category, bytes = bytes)
+        }
+    }
+}
+
+@Composable
+private fun CategoryCard(category: String, bytes: Long) {
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { contentDescription = description }
+            .heightIn(min = 80.dp)
+            .semantics { contentDescription = "$category: ${formatBytes(bytes)}" },
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(text = category, style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = file.name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontFamily = FontFamily.Monospace
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Category chip — non-interactive, aria role "img" via contentDescription on card.
-                SuggestionChip(
-                    onClick = {},
-                    label = { Text(file.category) },
-                    modifier = Modifier.heightIn(min = 32.dp) // chips are decorative; card holds a11y label
-                )
-                val sub = file.subcategory
-                if (sub != null) {
-                    SuggestionChip(
-                        onClick = {},
-                        label = { Text(sub) },
-                        modifier = Modifier.heightIn(min = 32.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = "$confidence%",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = when {
-                        confidence >= 90 -> MaterialTheme.colorScheme.primary
-                        confidence >= 70 -> MaterialTheme.colorScheme.tertiary
-                        else -> MaterialTheme.colorScheme.error
-                    }
-                )
-            }
-            Text(
-                text = "→ ${file.suggestedFolder}",
+                text = formatBytes(bytes),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+private fun formatBytes(bytes: Long): String = when {
+    bytes >= 1_073_741_824L -> "%.1f GB".format(bytes / 1_073_741_824.0)
+    bytes >= 1_048_576L -> "%.1f MB".format(bytes / 1_048_576.0)
+    bytes >= 1_024L -> "%.1f KB".format(bytes / 1_024.0)
+    else -> "$bytes B"
 }

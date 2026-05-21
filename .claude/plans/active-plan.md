@@ -3,28 +3,27 @@
 > Overwrite this file with the current in-flight plan when you start a task. When the task is done, archive this file to `.claude/plans/archive/YYYY-MM-DD-<slug>.md`.
 
 ## Status
-**Phase 0 — Foundation** — COMPLETE (2026-05-21)
+**Phase 1 — Android MVP** — IN FLIGHT (started 2026-05-21)
 
-Spec: `docs/specs/2026-05-21-phase0-foundation.md`
+Spec: `docs/specs/2026-05-21-phase1-android-mvp.md`
+Full plan: `/Users/dikshantagarwal/.claude/plans/pure-painting-beaver.md`
 
 ## Task Progress
 
 | Task | Owner | Status |
 |------|-------|--------|
-| T0 — Scaffold repo structure | main thread | ✅ Done |
-| T1 — Cargo workspace + nexus_proto | rust-implementer | ✅ Done |
-| T2 — nexus_scanner | rust-implementer | ✅ Done |
-| T3 — nexus_classifier | rust-implementer | ✅ Done |
-| T4 — nexus_cli harness | rust-implementer | ✅ Done |
-| T5 — nexus_core + UniFFI | rust-implementer | ✅ Done |
-| T6 — Android shell | android-implementer | ✅ Done |
-| T7 — GitHub Actions CI | main thread | ✅ Done |
-| T8 — Docs + bookkeeping | main thread | ✅ Done |
-| T9 — QA + Review | qa-engineer / reviewer | ✅ Done |
+| R1 — nexus_dedup (3-pass) | rust-implementer | 🔲 Pending |
+| R2 — nexus_history (SQLite WAL) | rust-implementer | 🔲 Pending |
+| A1 — Navigation + DataStore + Onboarding | android-implementer | 🔲 Pending |
+| R3 — nexus_core UDL extension | rust-implementer | 🔲 Pending |
+| A2 — All remaining Android screens | android-implementer | 🔲 Pending |
+| T-CI — Bookkeeping + commit | main thread | 🔲 Pending |
+
+## Parallel execution
+R1 + R2 + A1 run simultaneously.
+R3 starts after R1 + R2 both complete.
+A2 starts after R3 completes.
 
 ## Exit Criterion
-✅ Android app shows a list of real device files classified by the Rust core.
-
-## Next Action
-Start Phase 1 — Android MVP. See PRD §14 (Phase 1, Week 3–6).
-Tasks: Group A features, onboarding, permissions, home, scan, suggestions, search, duplicates, history, settings. Material 3 Expressive theming. Accessibility audit pass.
+User can install, scan, review, approve, organize, and undo — entirely offline.
+APK < 30MB without models.

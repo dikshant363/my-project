@@ -1,6 +1,7 @@
 package com.nexusfiles.app
 
 import com.nexusfiles.app.data.NexusCoreRepository
+import com.nexusfiles.app.data.ScanResultHolder
 import com.nexusfiles.app.ui.home.HomeUiState
 import com.nexusfiles.app.ui.home.HomeViewModel
 import io.mockk.coEvery
@@ -34,16 +35,17 @@ class HomeViewModelTest {
     fun `initial state is Idle`() = runTest {
         val viewModel = HomeViewModel(
             repository = mockk(),
+            scanResultHolder = ScanResultHolder(),
             mainDispatcher = StandardTestDispatcher(testScheduler),
         )
         assertTrue(viewModel.uiState.value is HomeUiState.Idle)
     }
 
     @Test
-    fun `scan transitions to Success with 3 files`() = runTest {
+    fun `scan transitions to HasData with 3 files`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val repository: NexusCoreRepository = mockk()
-        val viewModel = HomeViewModel(repository, dispatcher)
+        val viewModel = HomeViewModel(repository, ScanResultHolder(), dispatcher)
 
         val fakeFiles = List(3) { i ->
             uniffi.nexus_core.ClassifiedFile(
@@ -67,15 +69,15 @@ class HomeViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertTrue("Expected Success, got $state", state is HomeUiState.Success)
-        assertEquals(3, (state as HomeUiState.Success).files.size)
+        assertTrue("Expected HasData, got $state", state is HomeUiState.HasData)
+        assertEquals(3, (state as HomeUiState.HasData).files.size)
     }
 
     @Test
     fun `scan error transitions to Error state with message`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val repository: NexusCoreRepository = mockk()
-        val viewModel = HomeViewModel(repository, dispatcher)
+        val viewModel = HomeViewModel(repository, ScanResultHolder(), dispatcher)
 
         coEvery { repository.scanAndClassify(any()) } coAnswers {
             Result.failure(Exception("Permission denied"))

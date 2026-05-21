@@ -83,3 +83,90 @@ fun coreVersion(): String {
         "Did you run `cargo ndk` and `tooling/uniffi/generate.sh`?"
     )
 }
+
+// ============================================================================
+// R3 Extensions — file ops, dedup, history, search, suggestions
+// ============================================================================
+
+/** Stub for duplicate file grouping. */
+data class DuplicateGroup(
+    val filePaths: List<String>,
+    val duplicateType: String,
+    val confidence: Float,
+)
+
+/** Stub for a history entry produced by a reversible action. */
+data class HistoryEntry(
+    val actionId: String,
+    val actionType: String,
+    val srcPath: String,
+    val dstPath: String?,
+    val timestampMs: Long,
+    val undone: Boolean,
+)
+
+/** Stub for an AI-generated organize suggestion. */
+data class OrganizeSuggestion(
+    val filePath: String,
+    val fileName: String,
+    val suggestedFolder: String,
+    val suggestedName: String,
+    val category: String,
+    val subcategory: String?,
+    val confidence: Float,
+    val reason: String,
+)
+
+/** Move a file, returning an action ID that can be passed to [undoAction]. */
+fun moveFile(srcPath: String, dstPath: String, dbPath: String): String {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Rename a file, returning an action ID. */
+fun renameFile(path: String, newName: String, dbPath: String): String {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Move a file to trash, returning an action ID. */
+fun trashFile(path: String, trashDir: String, dbPath: String): String {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Create a directory (and any missing parents), returning an action ID. */
+fun mkdirP(path: String, dbPath: String): String {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Undo a previously recorded action by its ID. */
+fun undoAction(actionId: String, dbPath: String) {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Find duplicate files among a list of already-classified files. */
+fun findDuplicates(files: List<ClassifiedFile>): List<DuplicateGroup> {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Return history entries recorded since [sinceMs]. */
+fun getHistory(dbPath: String, sinceMs: Long): List<HistoryEntry> {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Filter and rank [files] matching [query] and optional [categoryFilter]. */
+fun searchFiles(
+    files: List<ClassifiedFile>,
+    query: String,
+    categoryFilter: String?,
+): List<ClassifiedFile> {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Produce AI organize suggestions for [files]. */
+fun getSuggestions(files: List<ClassifiedFile>): List<OrganizeSuggestion> {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}
+
+/** Apply a single suggestion, returning the resulting action ID. */
+fun applySuggestion(suggestion: OrganizeSuggestion, dbPath: String): String {
+    throw RuntimeException("UniFFI stub — run generate.sh to replace")
+}

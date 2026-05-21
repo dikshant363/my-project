@@ -1,0 +1,90 @@
+package com.nexusfiles.app.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import com.nexusfiles.app.ui.duplicates.DuplicatesScreen
+import com.nexusfiles.app.ui.history.HistoryScreen
+import com.nexusfiles.app.ui.home.HomeScreen
+import com.nexusfiles.app.ui.onboarding.OnboardingScreen
+import com.nexusfiles.app.ui.scan.ScanScreen
+import com.nexusfiles.app.ui.search.SearchScreen
+import com.nexusfiles.app.ui.settings.SettingsScreen
+import com.nexusfiles.app.ui.suggestions.SuggestionsScreen
+
+sealed class NexusRoute(val route: String) {
+    data object Onboarding : NexusRoute("onboarding")
+    data object Home : NexusRoute("home")
+    data object Scan : NexusRoute("scan")
+    data object Suggestions : NexusRoute("suggestions")
+    data object Search : NexusRoute("search")
+    data object Duplicates : NexusRoute("duplicates")
+    data object History : NexusRoute("history")
+    data object Settings : NexusRoute("settings")
+}
+
+@Composable
+fun NexusNavGraph(
+    navController: NavHostController,
+    startDestination: String,
+) {
+    NavHost(navController = navController, startDestination = startDestination) {
+        composable(NexusRoute.Onboarding.route) {
+            OnboardingScreen(onComplete = {
+                navController.navigate(NexusRoute.Home.route) {
+                    popUpTo(NexusRoute.Onboarding.route) { inclusive = true }
+                }
+            })
+        }
+
+        composable(NexusRoute.Home.route) {
+            HomeScreen(
+                onScanClick = { navController.navigate(NexusRoute.Scan.route) },
+                onSuggestionsClick = { navController.navigate(NexusRoute.Suggestions.route) },
+                onSearchClick = { navController.navigate(NexusRoute.Search.route) },
+                onDuplicatesClick = { navController.navigate(NexusRoute.Duplicates.route) },
+                onHistoryClick = { navController.navigate(NexusRoute.History.route) },
+                onSettingsClick = { navController.navigate(NexusRoute.Settings.route) },
+            )
+        }
+
+        composable(NexusRoute.Scan.route) {
+            ScanScreen(
+                onSuggestionsReady = {
+                    navController.navigate(NexusRoute.Suggestions.route)
+                },
+            )
+        }
+
+        composable(NexusRoute.Suggestions.route) {
+            SuggestionsScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(NexusRoute.Search.route) {
+            SearchScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(NexusRoute.Duplicates.route) {
+            DuplicatesScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(NexusRoute.History.route) {
+            HistoryScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(NexusRoute.Settings.route) {
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+            )
+        }
+    }
+}

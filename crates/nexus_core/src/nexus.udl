@@ -1,8 +1,47 @@
 namespace nexus_core {
+    // ── Existing ──────────────────────────────────────────────
     [Throws=NexusError]
     sequence<ClassifiedFile> scan_and_classify(string root);
 
     string core_version();
+
+    // ── File operations (WAL-backed, return action_id UUID) ───
+    [Throws=NexusError]
+    string move_file(string src_path, string dst_path, string db_path);
+
+    [Throws=NexusError]
+    string rename_file(string path, string new_name, string db_path);
+
+    [Throws=NexusError]
+    string trash_file(string path, string trash_dir, string db_path);
+
+    [Throws=NexusError]
+    string mkdir_p(string path, string db_path);
+
+    [Throws=NexusError]
+    void undo_action(string action_id, string db_path);
+
+    // ── Dedup (stateless) ────────────────────────────────────
+    [Throws=NexusError]
+    sequence<DuplicateGroup> find_duplicates(sequence<ClassifiedFile> files);
+
+    // ── History query ────────────────────────────────────────
+    [Throws=NexusError]
+    sequence<HistoryEntry> get_history(string db_path, i64 since_ms);
+
+    // ── In-memory search (Phase 1, no vector DB yet) ─────────
+    sequence<ClassifiedFile> search_files(
+        sequence<ClassifiedFile> files,
+        string query,
+        string? category_filter
+    );
+
+    // ── Suggestions ───────────────────────────────────────────
+    sequence<OrganizeSuggestion> get_suggestions(sequence<ClassifiedFile> files);
+
+    // ── Apply a suggestion (move + WAL) ───────────────────────
+    [Throws=NexusError]
+    string apply_suggestion(OrganizeSuggestion suggestion, string db_path);
 };
 
 [Error]
@@ -12,6 +51,9 @@ enum NexusError {
     "ClassifyFailed",
     "FfiPanic",
     "Utf8",
+    "HistoryDbError",
+    "ActionNotFound",
+    "UndoFailed",
 };
 
 dictionary ClassifiedFile {
@@ -24,6 +66,32 @@ dictionary ClassifiedFile {
     string? subcategory;
     string suggested_folder;
     string suggested_name;
+    float confidence;
+    string reason;
+};
+
+dictionary DuplicateGroup {
+    sequence<string> file_paths;
+    string duplicate_type;
+    float confidence;
+};
+
+dictionary HistoryEntry {
+    string action_id;
+    string action_type;
+    string src_path;
+    string? dst_path;
+    i64 timestamp_ms;
+    boolean undone;
+};
+
+dictionary OrganizeSuggestion {
+    string file_path;
+    string file_name;
+    string suggested_folder;
+    string suggested_name;
+    string category;
+    string? subcategory;
     float confidence;
     string reason;
 };

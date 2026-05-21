@@ -12,4 +12,10 @@ pub enum NexusError {
     FfiPanic(String),
     #[error("UTF-8 error: {0}")]
     Utf8(#[from] std::str::Utf8Error),
+    #[error("history DB error: {0}")]
+    HistoryDbError(String),
+    #[error("action not found: {0}")]
+    ActionNotFound(String),
+    #[error("undo failed: {0}")]
+    UndoFailed(String),
 }

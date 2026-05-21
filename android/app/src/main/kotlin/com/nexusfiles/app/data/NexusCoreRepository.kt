@@ -1,5 +1,7 @@
 package com.nexusfiles.app.data
 
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -19,7 +21,22 @@ import javax.inject.Singleton
  * correctly via the kotlin.srcDirs("src/main/kotlin") source set.
  */
 @Singleton
-class NexusCoreRepository @Inject constructor() {
+class NexusCoreRepository @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+
+    companion object {
+        /** Absolute path to the SQLite WAL database used for action history. */
+        fun dbPath(context: Context): String =
+            context.filesDir.absolutePath + "/nexus.db"
+
+        /** Absolute path to the trash directory for recoverable deletions. */
+        fun trashDir(context: Context): String =
+            context.filesDir.absolutePath + "/trash"
+    }
+
+    private val dbPath: String get() = dbPath(context)
+    private val trashDir: String get() = trashDir(context)
 
     /**
      * Calls [uniffi.nexus_core.scanAndClassify] on an IO dispatcher.
@@ -34,6 +51,94 @@ class NexusCoreRepository @Inject constructor() {
         withContext(Dispatchers.IO) {
             runCatching {
                 uniffi.nexus_core.scanAndClassify(root)
+            }
+        }
+
+    /** Move [srcPath] to [dstPath], recording the action. Returns the action ID. */
+    suspend fun moveFile(srcPath: String, dstPath: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.moveFile(srcPath, dstPath, dbPath)
+            }
+        }
+
+    /** Rename the file at [path] to [newName], recording the action. Returns the action ID. */
+    suspend fun renameFile(path: String, newName: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.renameFile(path, newName, dbPath)
+            }
+        }
+
+    /** Move [path] to the app-private trash folder, recording the action. Returns the action ID. */
+    suspend fun trashFile(path: String): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.trashFile(path, trashDir, dbPath)
+            }
+        }
+
+    /** Undo the action identified by [actionId]. */
+    suspend fun undoAction(actionId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.undoAction(actionId, dbPath)
+            }
+        }
+
+    /** Find duplicate groups among [files]. */
+    suspend fun findDuplicates(
+        files: List<uniffi.nexus_core.ClassifiedFile>,
+    ): Result<List<uniffi.nexus_core.DuplicateGroup>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.findDuplicates(files)
+            }
+        }
+
+    /**
+     * Return all history entries recorded since epoch 0.
+     * Callers can filter further in the ViewModel layer.
+     */
+    suspend fun getHistory(): Result<List<uniffi.nexus_core.HistoryEntry>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.getHistory(dbPath, sinceMs = 0L)
+            }
+        }
+
+    /**
+     * Filter [files] by [query] text and optional [categoryFilter].
+     * Returns an empty list on error rather than propagating (search is best-effort).
+     */
+    suspend fun searchFiles(
+        files: List<uniffi.nexus_core.ClassifiedFile>,
+        query: String,
+        categoryFilter: String?,
+    ): List<uniffi.nexus_core.ClassifiedFile> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.searchFiles(files, query, categoryFilter)
+            }.getOrDefault(emptyList())
+        }
+
+    /** Produce AI organize suggestions for [files]. Returns empty list on error. */
+    suspend fun getSuggestions(
+        files: List<uniffi.nexus_core.ClassifiedFile>,
+    ): List<uniffi.nexus_core.OrganizeSuggestion> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.getSuggestions(files)
+            }.getOrDefault(emptyList())
+        }
+
+    /** Apply a single [suggestion], recording the action. Returns the action ID. */
+    suspend fun applySuggestion(
+        suggestion: uniffi.nexus_core.OrganizeSuggestion,
+    ): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.applySuggestion(suggestion, dbPath)
             }
         }
 }

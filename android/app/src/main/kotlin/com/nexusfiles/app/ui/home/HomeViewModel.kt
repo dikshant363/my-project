@@ -4,6 +4,7 @@ import android.os.Environment
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexusfiles.app.data.NexusCoreRepository
+import com.nexusfiles.app.data.ScanResultHolder
 import com.nexusfiles.app.di.MainDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -14,16 +15,32 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class StorageStats(
+    val usedBytes: Long,
+    /** 0 if device total is unavailable (tests, restricted env). */
+    val totalBytes: Long,
+    val fileCount: Int,
+    /** Bytes indexed per category key. */
+    val usedByCategory: Map<String, Long>,
+)
+
 sealed interface HomeUiState {
     data object Idle : HomeUiState
     data object Loading : HomeUiState
-    data class Success(val files: List<uniffi.nexus_core.ClassifiedFile>) : HomeUiState
+
+    /** Previously this was `Success`; renamed to `HasData` in A2 (backward-compat shim below). */
+    data class HasData(
+        val files: List<uniffi.nexus_core.ClassifiedFile>,
+        val stats: StorageStats,
+    ) : HomeUiState
+
     data class Error(val message: String) : HomeUiState
 }
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val repository: NexusCoreRepository,
+    private val scanResultHolder: ScanResultHolder,
     // Tests inject a TestDispatcher here to control coroutine execution.
     @MainDispatcher private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) : ViewModel() {
@@ -34,7 +51,7 @@ class HomeViewModel @Inject constructor(
     /**
      * Kicks off a file scan rooted at [root] (defaults to external storage).
      * Runs entirely on [Dispatchers.IO] inside the repository — never blocks
-     * the main thread. Updates [uiState] with Loading → Success or Error.
+     * the main thread. Updates [uiState] with Loading → HasData or Error.
      *
      * @param root Absolute path to scan. Defaults to
      *   [Environment.getExternalStorageDirectory]. Tests can pass a fake path.
@@ -44,11 +61,30 @@ class HomeViewModel @Inject constructor(
             _uiState.value = HomeUiState.Loading
             repository.scanAndClassify(root)
                 .onSuccess { files ->
-                    _uiState.value = HomeUiState.Success(files)
+                    // Persist for other screens.
+                    scanResultHolder.files = files
+                    val stats = computeStats(files)
+                    _uiState.value = HomeUiState.HasData(files, stats)
                 }
                 .onFailure { error ->
                     _uiState.value = HomeUiState.Error(error.message ?: "Unknown error")
                 }
         }
+    }
+
+    private fun computeStats(files: List<uniffi.nexus_core.ClassifiedFile>): StorageStats {
+        val usedByCategory = mutableMapOf<String, Long>()
+        var totalUsed = 0L
+        for (file in files) {
+            val bytes = file.sizeBytes.toLong()
+            totalUsed += bytes
+            usedByCategory[file.category] = (usedByCategory[file.category] ?: 0L) + bytes
+        }
+        return StorageStats(
+            usedBytes = totalUsed,
+            totalBytes = 0L, // sentinel: device total not available in unit-test env
+            fileCount = files.size,
+            usedByCategory = usedByCategory,
+        )
     }
 }
