@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -24,6 +26,8 @@ import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -167,8 +171,74 @@ fun SettingsScreen(
                     },
                 )
             }
-            // Phase 3 placeholder: AI trust level slider not yet implemented.
-            // TODO Phase 3: Add AI trust level slider (0=manual, 100=autonomous)
+            // ── AI section ──────────────────────────────────────────────────────────────
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            Text(
+                "AI Behaviour",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                color = MaterialTheme.colorScheme.primary,
+            )
+
+            // Trust level selector
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text("Trust Level", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    "Controls how much the AI can act autonomously.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                )
+                Spacer(Modifier.height(8.dp))
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics { contentDescription = "AI trust level selector" },
+                ) {
+                    listOf("Observer", "Assistant", "Autopilot").forEachIndexed { idx, label ->
+                        SegmentedButton(
+                            selected = prefs.aiTrustLevel == idx,
+                            onClick = { viewModel.setAiTrustLevel(idx) },
+                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = 3),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics { contentDescription = "$label trust level" },
+                        ) {
+                            Text(label)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+                val levelDesc = when (prefs.aiTrustLevel) {
+                    0 -> "AI suggests only — you approve every action."
+                    1 -> "AI auto-applies high-confidence actions (earned after 50 approvals)."
+                    2 -> "AI handles most organization automatically. You review daily digest."
+                    else -> ""
+                }
+                Text(levelDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+            }
+
+            // KG building toggle
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Build Knowledge Graph", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Learns topics from your files.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+                Switch(
+                    checked = !prefs.kgBuildingPaused,
+                    onCheckedChange = { enabled -> viewModel.setKgBuildingPaused(!enabled) },
+                    modifier = Modifier.semantics { contentDescription = "Enable knowledge graph building" },
+                )
+            }
             HorizontalDivider()
         }
 

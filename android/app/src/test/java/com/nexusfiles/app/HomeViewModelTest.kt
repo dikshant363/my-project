@@ -64,6 +64,7 @@ class HomeViewModelTest {
         }
         // Use a non-suspending answers block to avoid MockK dispatching internally.
         coEvery { repository.scanAndClassify(any()) } coAnswers { Result.success(fakeFiles) }
+        coEvery { repository.getTrustStats() } coAnswers { Result.failure(Exception("stub")) }
 
         viewModel.scan(root = "/test/root")
         advanceUntilIdle()
@@ -82,6 +83,7 @@ class HomeViewModelTest {
         coEvery { repository.scanAndClassify(any()) } coAnswers {
             Result.failure(Exception("Permission denied"))
         }
+        coEvery { repository.getTrustStats() } coAnswers { Result.failure(Exception("stub")) }
 
         viewModel.scan(root = "/test/root")
         advanceUntilIdle()

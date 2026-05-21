@@ -52,6 +52,7 @@ fun SuggestionsScreen(
     viewModel: SuggestionsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val trustLevel by viewModel.aiTrustLevel.collectAsState()
 
     Scaffold(
         topBar = {
@@ -130,6 +131,7 @@ fun SuggestionsScreen(
                 is SuggestionsUiState.Loaded -> {
                     LoadedContent(
                         state = state,
+                        trustLevel = trustLevel,
                         onApprove = viewModel::approveSuggestion,
                         onReject = viewModel::rejectSuggestion,
                         onApproveAll = viewModel::approveAll,
@@ -144,6 +146,7 @@ fun SuggestionsScreen(
 @Composable
 private fun LoadedContent(
     state: SuggestionsUiState.Loaded,
+    trustLevel: Int,
     onApprove: (uniffi.nexus_core.OrganizeSuggestion) -> Unit,
     onReject: (uniffi.nexus_core.OrganizeSuggestion) -> Unit,
     onApproveAll: () -> Unit,
@@ -159,22 +162,31 @@ private fun LoadedContent(
     ) {
         // Header card
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = "$pendingCount files to organize",
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Button(
-                    onClick = onApproveAll,
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .semantics { contentDescription = "Approve all suggestions" },
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (trustLevel >= 1) {
+                    SuggestionChip(
+                        onClick = {},
+                        label = { Text(if (trustLevel == 1) "AI Assistant active" else "AI Autopilot active") },
+                        modifier = Modifier.semantics { contentDescription = "AI trust level indicator" },
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("Approve All")
+                    Text(
+                        text = "$pendingCount files to organize",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Button(
+                        onClick = onApproveAll,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = "Approve all suggestions" },
+                    ) {
+                        Text("Approve All")
+                    }
                 }
             }
         }

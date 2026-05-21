@@ -225,4 +225,103 @@ class NexusCoreRepository @Inject constructor(
                 ),
             )
         }.getOrDefault(emptyList())
+
+    // -------------------------------------------------------------------------
+    // Phase 3 methods — agent proposals, trust stats, knowledge graph
+    // -------------------------------------------------------------------------
+
+    private val trustDbPath: String get() = context.filesDir.absolutePath + "/trust.db"
+
+    private fun trustLevelString(level: Int): String = when (level) {
+        0 -> "L0"
+        1 -> "L1"
+        2 -> "L2"
+        else -> "L0"
+    }
+
+    /**
+     * Generate agent proposals for the most recent scan using [trustLevel]
+     * (0 = L0 / observe, 1 = L1 / suggest, 2 = L2 / auto-apply).
+     */
+    suspend fun getAgentProposals(
+        trustLevel: Int,
+    ): Result<List<uniffi.nexus_core.AgentProposal>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.getAgentProposals(
+                    scanResultHolder.files,
+                    trustLevelString(trustLevel),
+                )
+            }
+        }
+
+    /** Auto-apply [proposals], returning the list of generated action IDs. */
+    suspend fun autoApplyProposals(
+        proposals: List<uniffi.nexus_core.AgentProposal>,
+        trustLevel: Int,
+    ): Result<List<String>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.autoApplyProposals(
+                    proposals,
+                    dbPath,
+                    trashDir,
+                    trustLevelString(trustLevel),
+                )
+            }
+        }
+
+    /** Load trust statistics from the on-device trust DB. */
+    suspend fun getTrustStats(): Result<uniffi.nexus_core.TrustStats> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.getTrustStats(trustDbPath)
+            }
+        }
+
+    /** Record whether the action identified by [actionId] was approved or rejected. */
+    suspend fun recordApprovalOutcome(actionId: String, approved: Boolean): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.recordApprovalOutcome(actionId, approved, trustDbPath)
+            }
+        }
+
+    /** Load the full knowledge graph from the on-device KG database. */
+    suspend fun getKnowledgeGraph(): Result<uniffi.nexus_core.KgData> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.getKnowledgeGraph(modelRepo.kgDbPath())
+            }
+        }
+
+    /**
+     * Extract and persist knowledge graph entities and edges from [files].
+     * Returns the number of entities extracted.
+     */
+    suspend fun extractKnowledgeGraph(
+        files: List<uniffi.nexus_core.ClassifiedFile>,
+    ): Result<UInt> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.extractKnowledgeGraph(files, modelRepo.kgDbPath())
+            }
+        }
+
+    /** Wipe all knowledge graph data from the on-device KG database. */
+    suspend fun wipeKnowledgeGraph(): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.wipeKnowledgeGraph(modelRepo.kgDbPath())
+            }
+        }
+
+    /**
+     * Export the knowledge graph as a JSON string.
+     * Returns an empty JSON object string on error.
+     */
+    fun exportKnowledgeGraphJson(): String =
+        runCatching {
+            uniffi.nexus_core.exportKnowledgeGraphJson(modelRepo.kgDbPath())
+        }.getOrDefault("{}")
 }

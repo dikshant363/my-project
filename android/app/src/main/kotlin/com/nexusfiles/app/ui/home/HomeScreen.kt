@@ -36,6 +36,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -70,6 +71,7 @@ fun HomeScreen(
     onSettingsClick: () -> Unit = {},
     onAiSetupClick: () -> Unit = {},
     onChatClick: () -> Unit = {},
+    onKgClick: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -140,12 +142,14 @@ fun HomeScreen(
                 is HomeUiState.HasData -> DataHomeContent(
                     stats = state.stats,
                     files = state.files,
+                    trustStats = state.trustStats,
                     onSuggestionsClick = onSuggestionsClick,
                     onSearchClick = onSearchClick,
                     onDuplicatesClick = onDuplicatesClick,
                     onHistoryClick = onHistoryClick,
                     onAiSetupClick = onAiSetupClick,
                     onChatClick = onChatClick,
+                    onKgClick = onKgClick,
                 )
 
                 is HomeUiState.Error -> ErrorContent(message = state.message)
@@ -230,12 +234,14 @@ private fun ErrorContent(message: String) {
 private fun DataHomeContent(
     stats: StorageStats,
     files: List<uniffi.nexus_core.ClassifiedFile>,
+    trustStats: uniffi.nexus_core.TrustStats? = null,
     onSuggestionsClick: () -> Unit,
     onSearchClick: () -> Unit,
     onDuplicatesClick: () -> Unit,
     onHistoryClick: () -> Unit,
     onAiSetupClick: () -> Unit = {},
     onChatClick: () -> Unit = {},
+    onKgClick: () -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -250,7 +256,12 @@ private fun DataHomeContent(
                 onSuggestionsClick = onSuggestionsClick,
                 onDuplicatesClick = onDuplicatesClick,
                 onSearchClick = onSearchClick,
+                onKgClick = onKgClick,
             )
+        }
+        // Trust stats card — only shown when building toward L1
+        trustStats?.let { ts ->
+            item { TrustStatsSection(trustStats = ts) }
         }
         item { CategoryGrid(stats = stats) }
     }
@@ -343,6 +354,7 @@ private fun QuickActionsRow(
     onSuggestionsClick: () -> Unit,
     onDuplicatesClick: () -> Unit,
     onSearchClick: () -> Unit,
+    onKgClick: () -> Unit = {},
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -371,6 +383,13 @@ private fun QuickActionsRow(
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .semantics { contentDescription = "Search files" },
+        )
+        SuggestionChip(
+            onClick = onKgClick,
+            label = { Text("Knowledge") },
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .semantics { contentDescription = "View knowledge graph" },
         )
     }
 }
@@ -427,6 +446,51 @@ private fun CategoryCard(category: String, bytes: Long) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Trust Stats Section
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun TrustStatsSection(trustStats: uniffi.nexus_core.TrustStats) {
+    when {
+        trustStats.currentLevel == "L0" && trustStats.proposalsToL1 > 0u -> {
+            ElevatedCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        contentDescription =
+                            "Trust building: ${trustStats.approved} of 50 approvals"
+                    }
+            ) {
+                Column(modifier = Modifier.padding(12.dp)) {
+                    Text("Building AI trust", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(4.dp))
+                    LinearProgressIndicator(
+                        progress = { trustStats.approved.toFloat() / 50f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "${trustStats.approved}/50 approvals — approve suggestions to unlock AI Assistant",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
+        }
+        trustStats.currentLevel == "L1" -> {
+            SuggestionChip(
+                onClick = {},
+                label = { Text("AI Assistant active") },
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .semantics { contentDescription = "AI Assistant is active" }
+            )
+        }
+        else -> { /* L2 or no card needed */ }
     }
 }
 

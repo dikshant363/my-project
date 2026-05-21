@@ -33,6 +33,20 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /** Update the AI trust level preference (0=Observer, 1=Assistant, 2=Autopilot). */
+    fun setAiTrustLevel(level: Int) {
+        viewModelScope.launch {
+            prefsRepo.setAiTrustLevel(level)
+        }
+    }
+
+    /** Pause or resume background knowledge-graph building. */
+    fun setKgBuildingPaused(paused: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setKgBuildingPaused(paused)
+        }
+    }
+
     /** Clear onboarding state (used by "Clear app data" confirmation). */
     fun clearAppData() {
         viewModelScope.launch {

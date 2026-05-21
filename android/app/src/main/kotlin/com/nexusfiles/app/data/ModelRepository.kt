@@ -34,6 +34,8 @@ class ModelRepository @Inject constructor(
 
     fun vecDbPath(): String = context.filesDir.absolutePath + "/vec.db"
 
+    fun kgDbPath(): String = context.filesDir.absolutePath + "/kg.db"
+
     fun embeddingsModelPath(): String = modelPath("all-MiniLM-L6-v2-q8.onnx")
     fun tokenizerPath(): String = modelPath("tokenizer.json")
     fun llmPath(): String = when {

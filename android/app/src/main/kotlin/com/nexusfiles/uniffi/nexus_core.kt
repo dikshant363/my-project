@@ -266,3 +266,87 @@ fun getModelStatus(
 ): List<ModelStatus> {
     throw RuntimeException("UniFFI stub — run generate.sh to replace")
 }
+
+// ============================================================================
+// Phase 3 Extensions — agent proposals, trust stats, knowledge graph
+// ============================================================================
+
+/** An agent proposal for organizing a single file. */
+data class AgentProposal(
+    val proposalId: String,
+    val filePath: String,
+    val proposedAction: String,
+    val suggestedFolder: String,
+    val suggestedName: String,
+    val confidence: Float,
+    val reason: String,
+    val reversible: Boolean,
+)
+
+/** Trust statistics tracking user approval of AI suggestions. */
+data class TrustStats(
+    val totalProposals: UInt,
+    val approved: UInt,
+    val rejected: UInt,
+    val approvalRate: Float,
+    val currentLevel: String,   // "L0" | "L1" | "L2"
+    val proposalsToL1: UInt,
+)
+
+/** A single entity node in the knowledge graph. */
+data class KgEntity(
+    val id: String,
+    val type_: String,
+    val name: String,
+)
+
+/** A directed edge between two knowledge graph entities. */
+data class KgEdge(
+    val srcId: String,
+    val dstId: String,
+    val relation: String,
+    val weight: Float,
+)
+
+/** The full knowledge graph: entities and edges. */
+data class KgData(
+    val entities: List<KgEntity>,
+    val edges: List<KgEdge>,
+)
+
+/** Generate agent proposals for [files] given the current [trustLevel]. */
+fun getAgentProposals(files: List<ClassifiedFile>, trustLevel: String): List<AgentProposal> =
+    throw RuntimeException("UniFFI stub")
+
+/** Auto-apply a list of [proposals], returning the resulting action IDs. */
+fun autoApplyProposals(
+    proposals: List<AgentProposal>,
+    dbPath: String,
+    trashDir: String,
+    trustLevel: String,
+): List<String> =
+    throw RuntimeException("UniFFI stub")
+
+/** Return current trust statistics from the trust DB at [dbPath]. */
+fun getTrustStats(dbPath: String): TrustStats =
+    throw RuntimeException("UniFFI stub")
+
+/** Record whether an action was approved or rejected. */
+fun recordApprovalOutcome(actionId: String, approved: Boolean, dbPath: String): Unit =
+    throw RuntimeException("UniFFI stub")
+
+/** Load the full knowledge graph from [kgDbPath]. */
+fun getKnowledgeGraph(kgDbPath: String): KgData =
+    throw RuntimeException("UniFFI stub")
+
+/** Extract entities and edges from [files] and persist to [kgDbPath]. Returns entity count. */
+fun extractKnowledgeGraph(files: List<ClassifiedFile>, kgDbPath: String): UInt =
+    throw RuntimeException("UniFFI stub")
+
+/** Wipe all knowledge graph data from [kgDbPath]. */
+fun wipeKnowledgeGraph(kgDbPath: String): Unit =
+    throw RuntimeException("UniFFI stub")
+
+/** Export the knowledge graph at [kgDbPath] as a JSON string. */
+fun exportKnowledgeGraphJson(kgDbPath: String): String =
+    throw RuntimeException("UniFFI stub")

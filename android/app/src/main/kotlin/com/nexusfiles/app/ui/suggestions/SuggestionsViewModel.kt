@@ -4,10 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexusfiles.app.data.NexusCoreRepository
 import com.nexusfiles.app.data.ScanResultHolder
+import com.nexusfiles.app.data.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -27,10 +31,20 @@ sealed interface SuggestionsUiState {
 class SuggestionsViewModel @Inject constructor(
     private val repository: NexusCoreRepository,
     private val scanResultHolder: ScanResultHolder,
+    private val prefsRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<SuggestionsUiState>(SuggestionsUiState.Loading)
     val uiState: StateFlow<SuggestionsUiState> = _uiState.asStateFlow()
+
+    // Phase 3: expose trust level for UI
+    val aiTrustLevel: StateFlow<Int> = prefsRepository.userPreferences
+        .map { it.aiTrustLevel }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = 0,
+        )
 
     init {
         loadSuggestions()

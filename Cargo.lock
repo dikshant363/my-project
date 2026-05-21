@@ -1136,6 +1136,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus_agent"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "nexus_proto",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "uuid",
+]
+
+[[package]]
 name = "nexus_classifier"
 version = "0.1.0"
 dependencies = [
@@ -1160,13 +1173,17 @@ dependencies = [
 name = "nexus_core"
 version = "0.1.0"
 dependencies = [
+ "log",
+ "nexus_agent",
  "nexus_classifier",
  "nexus_dedup",
  "nexus_embeddings",
  "nexus_history",
+ "nexus_kg",
  "nexus_llm",
  "nexus_proto",
  "nexus_scanner",
+ "nexus_scheduler",
  "nexus_vecdb",
  "serde_json",
  "tempfile",
@@ -1212,6 +1229,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus_kg"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "nexus_proto",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "uuid",
+]
+
+[[package]]
 name = "nexus_llm"
 version = "0.1.0"
 dependencies = [
@@ -1241,6 +1271,15 @@ dependencies = [
  "nexus_proto",
  "tempfile",
  "walkdir",
+]
+
+[[package]]
+name = "nexus_scheduler"
+version = "0.1.0"
+dependencies = [
+ "log",
+ "nexus_proto",
+ "serde",
 ]
 
 [[package]]

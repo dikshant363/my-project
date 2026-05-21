@@ -8,6 +8,7 @@ import com.nexusfiles.app.ui.chat.ChatScreen
 import com.nexusfiles.app.ui.duplicates.DuplicatesScreen
 import com.nexusfiles.app.ui.history.HistoryScreen
 import com.nexusfiles.app.ui.home.HomeScreen
+import com.nexusfiles.app.ui.kg.KnowledgeGraphScreen
 import com.nexusfiles.app.ui.modelsetup.ModelSetupScreen
 import com.nexusfiles.app.ui.onboarding.OnboardingScreen
 import com.nexusfiles.app.ui.scan.ScanScreen
@@ -26,6 +27,7 @@ sealed class NexusRoute(val route: String) {
     data object Settings : NexusRoute("settings")
     data object ModelSetup : NexusRoute("model_setup")
     data object Chat : NexusRoute("chat")
+    data object KnowledgeGraph : NexusRoute("knowledge_graph")
 }
 
 @Composable
@@ -52,6 +54,7 @@ fun NexusNavGraph(
                 onSettingsClick = { navController.navigate(NexusRoute.Settings.route) },
                 onAiSetupClick = { navController.navigate(NexusRoute.ModelSetup.route) },
                 onChatClick = { navController.navigate(NexusRoute.Chat.route) },
+                onKgClick = { navController.navigate(NexusRoute.KnowledgeGraph.route) },
             )
         }
 
@@ -111,6 +114,10 @@ fun NexusNavGraph(
                     navController.navigate(NexusRoute.ModelSetup.route)
                 }
             )
+        }
+
+        composable(NexusRoute.KnowledgeGraph.route) {
+            KnowledgeGraphScreen(onBack = { navController.popBackStack() })
         }
     }
 }

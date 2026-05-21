@@ -93,6 +93,48 @@ namespace nexus_core {
         string model_dir,
         sequence<string> expected_filenames
     );
+
+    // ── Agent ────────────────────────────────────────────────────────────────────
+
+    /// Derive proposals from classified files (confidence ≥ 70). Pure, no I/O.
+    sequence<AgentProposal> get_agent_proposals(
+        sequence<ClassifiedFile> files,
+        string trust_level
+    );
+
+    /// Auto-apply proposals that pass the trust gate (moves files via WAL).
+    /// Returns action_ids of applied moves.
+    [Throws=NexusError]
+    sequence<string> auto_apply_proposals(
+        sequence<AgentProposal> proposals,
+        string db_path,
+        string trash_dir,
+        string trust_level
+    );
+
+    // ── Trust tracking ───────────────────────────────────────────────────────────
+
+    [Throws=NexusError]
+    TrustStats get_trust_stats(string db_path);
+
+    [Throws=NexusError]
+    void record_approval_outcome(string action_id, boolean approved, string db_path);
+
+    // ── Knowledge graph ──────────────────────────────────────────────────────────
+
+    [Throws=NexusError]
+    KgData get_knowledge_graph(string kg_db_path);
+
+    [Throws=NexusError]
+    u32 extract_knowledge_graph(
+        sequence<ClassifiedFile> files,
+        string kg_db_path
+    );
+
+    [Throws=NexusError]
+    void wipe_knowledge_graph(string kg_db_path);
+
+    string export_knowledge_graph_json(string kg_db_path);
 };
 
 [Error]
@@ -168,4 +210,44 @@ dictionary ModelStatus {
     boolean present;
     boolean loaded;
     u64 size_bytes;
+};
+
+// ── New Phase 3 dictionaries ───────────────────────────────────────────────
+
+dictionary AgentProposal {
+    string proposal_id;
+    string file_path;
+    string proposed_action;
+    string suggested_folder;
+    string suggested_name;
+    float  confidence;
+    string reason;
+    boolean reversible;
+};
+
+dictionary TrustStats {
+    u32    total_proposals;
+    u32    approved;
+    u32    rejected;
+    float  approval_rate;
+    string current_level;
+    u32    proposals_to_l1;
+};
+
+dictionary KgEntity {
+    string id;
+    string type_;
+    string name;
+};
+
+dictionary KgEdge {
+    string src_id;
+    string dst_id;
+    string relation;
+    float  weight;
+};
+
+dictionary KgData {
+    sequence<KgEntity> entities;
+    sequence<KgEdge>   edges;
 };

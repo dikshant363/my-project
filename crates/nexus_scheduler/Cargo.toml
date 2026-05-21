@@ -1,0 +1,10 @@
+[package]
+name = "nexus_scheduler"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+nexus_proto = { path = "../nexus_proto" }
+serde.workspace = true
+log.workspace = true

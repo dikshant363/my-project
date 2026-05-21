@@ -2,13 +2,17 @@ package com.nexusfiles.app
 
 import com.nexusfiles.app.data.NexusCoreRepository
 import com.nexusfiles.app.data.ScanResultHolder
+import com.nexusfiles.app.data.UserPreferences
+import com.nexusfiles.app.data.UserPreferencesRepository
 import com.nexusfiles.app.ui.suggestions.SuggestionsUiState
 import com.nexusfiles.app.ui.suggestions.SuggestionsViewModel
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -27,6 +31,12 @@ class SuggestionsViewModelTest {
 
     @Before fun setUp() { Dispatchers.setMain(testDispatcher) }
     @After fun tearDown() { Dispatchers.resetMain() }
+
+    private fun makePrefsRepository(aiTrustLevel: Int = 0): UserPreferencesRepository {
+        val prefsRepo: UserPreferencesRepository = mockk()
+        every { prefsRepo.userPreferences } returns flowOf(UserPreferences(aiTrustLevel = aiTrustLevel))
+        return prefsRepo
+    }
 
     private fun makeSuggestion(index: Int) = uniffi.nexus_core.OrganizeSuggestion(
         filePath = "/sdcard/file$index.jpg",
@@ -47,7 +57,7 @@ class SuggestionsViewModelTest {
 
         coEvery { repository.getSuggestions(any()) } coAnswers { suggestions }
 
-        val viewModel = SuggestionsViewModel(repository, holder)
+        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository())
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -64,7 +74,7 @@ class SuggestionsViewModelTest {
         coEvery { repository.getSuggestions(any()) } coAnswers { suggestions }
         coEvery { repository.applySuggestion(any()) } coAnswers { Result.success("action-001") }
 
-        val viewModel = SuggestionsViewModel(repository, holder)
+        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository())
         advanceUntilIdle()
 
         viewModel.approveSuggestion(suggestions[0])
@@ -85,7 +95,7 @@ class SuggestionsViewModelTest {
 
         coEvery { repository.getSuggestions(any()) } coAnswers { suggestions }
 
-        val viewModel = SuggestionsViewModel(repository, holder)
+        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository())
         advanceUntilIdle()
 
         viewModel.rejectSuggestion(suggestions[1])

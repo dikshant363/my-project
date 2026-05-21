@@ -16,7 +16,11 @@ nexus_history = { path = "../nexus_history" }
 nexus_embeddings = { path = "../nexus_embeddings" }
 nexus_vecdb      = { path = "../nexus_vecdb" }
 nexus_llm        = { path = "../nexus_llm" }
+nexus_kg         = { path = "../nexus_kg" }
+nexus_agent      = { path = "../nexus_agent" }
+nexus_scheduler  = { path = "../nexus_scheduler" }
 uniffi = { workspace = true, features = ["build"] }
+log = { workspace = true }
 uuid = { workspace = true }
 serde_json = { workspace = true }
 

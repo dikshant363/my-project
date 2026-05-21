@@ -32,6 +32,7 @@ sealed interface HomeUiState {
     data class HasData(
         val files: List<uniffi.nexus_core.ClassifiedFile>,
         val stats: StorageStats,
+        val trustStats: uniffi.nexus_core.TrustStats? = null,  // null until loaded
     ) : HomeUiState
 
     data class Error(val message: String) : HomeUiState
@@ -64,7 +65,9 @@ class HomeViewModel @Inject constructor(
                     // Persist for other screens.
                     scanResultHolder.files = files
                     val stats = computeStats(files)
-                    _uiState.value = HomeUiState.HasData(files, stats)
+                    // Load trust stats in background; null on failure is fine.
+                    val trustStats = repository.getTrustStats().getOrNull()
+                    _uiState.value = HomeUiState.HasData(files, stats, trustStats)
                 }
                 .onFailure { error ->
                     _uiState.value = HomeUiState.Error(error.message ?: "Unknown error")

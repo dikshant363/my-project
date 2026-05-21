@@ -1,7 +1,65 @@
 package com.nexusfiles.app
 
 import android.app.Application
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import com.nexusfiles.app.work.IncrementalScanWorker
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.HiltAndroidApp
+import dagger.hilt.components.SingletonComponent
+import java.util.concurrent.TimeUnit
 
+/**
+ * Application class for Nexus Files.
+ *
+ * Uses [Configuration.Provider] + [EntryPointAccessors] to supply
+ * [HiltWorkerFactory] to WorkManager without requiring a field-injected
+ * `@Inject lateinit var` — which triggers a Kotlin-metadata version error
+ * in Hilt 2.51.x's bytecode transformer when compiled with Kotlin 2.1.
+ *
+ * The default WorkManager InitializationProvider is removed in AndroidManifest.xml
+ * so that WorkManager uses this custom configuration instead.
+ */
 @HiltAndroidApp
-class NexusApplication : Application()
+class NexusApplication : Application(), Configuration.Provider {
+
+    // Entry point interface to retrieve HiltWorkerFactory without field injection.
+    @EntryPoint
+    @InstallIn(SingletonComponent::class)
+    interface WorkerFactoryEntryPoint {
+        fun workerFactory(): HiltWorkerFactory
+    }
+
+    override val workManagerConfiguration: Configuration
+        get() {
+            val factory = EntryPointAccessors.fromApplication(
+                this,
+                WorkerFactoryEntryPoint::class.java,
+            ).workerFactory()
+            return Configuration.Builder()
+                .setWorkerFactory(factory)
+                .build()
+        }
+
+    override fun onCreate() {
+        super.onCreate()
+        WorkManager.getInstance(this)
+            .enqueueUniquePeriodicWork(
+                "nexus_incremental_scan",
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<IncrementalScanWorker>(6, TimeUnit.HOURS)
+                    .setConstraints(
+                        Constraints.Builder()
+                            .setRequiresBatteryNotLow(true)
+                            .build()
+                    )
+                    .build()
+            )
+    }
+}

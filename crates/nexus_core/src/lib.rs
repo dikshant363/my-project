@@ -71,11 +71,56 @@ pub struct ModelStatus {
     pub size_bytes: u64,
 }
 
+#[derive(Debug, Clone)]
+pub struct AgentProposal {
+    pub proposal_id: String,
+    pub file_path: String,
+    pub proposed_action: String,
+    pub suggested_folder: String,
+    pub suggested_name: String,
+    pub confidence: f32,
+    pub reason: String,
+    pub reversible: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct TrustStats {
+    pub total_proposals: u32,
+    pub approved: u32,
+    pub rejected: u32,
+    pub approval_rate: f32,
+    pub current_level: String,
+    pub proposals_to_l1: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct KgEntity {
+    pub id: String,
+    pub type_: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct KgEdge {
+    pub src_id: String,
+    pub dst_id: String,
+    pub relation: String,
+    pub weight: f32,
+}
+
+#[derive(Debug, Clone)]
+pub struct KgData {
+    pub entities: Vec<KgEntity>,
+    pub edges: Vec<KgEdge>,
+}
+
 uniffi::include_scaffolding!("nexus");
 
+use nexus_agent::{derive_proposals as agent_derive_proposals, should_auto_apply, TrustDb};
 use nexus_classifier::RuleClassifier;
 use nexus_dedup as dedup;
 use nexus_history::{ActionType, HistoryDb, HistoryEntry as HistEntry};
+use nexus_kg::KgDb;
 use nexus_proto::{FileClassifier, FileScanner, NexusError, ProgressSink, ScannedFile};
 use nexus_scanner::WalkDirScanner;
 use std::path::Path;
@@ -589,6 +634,175 @@ pub fn get_model_status(model_dir: String, expected_filenames: Vec<String>) -> V
         .collect()
 }
 
+// ── Phase 3: Agent, Trust, Knowledge Graph ────────────────────────────────────
+
+pub fn get_agent_proposals(files: Vec<ClassifiedFile>, trust_level: String) -> Vec<AgentProposal> {
+    // Convert FFI ClassifiedFiles to nexus_proto ClassifiedFiles
+    let proto_files: Vec<nexus_proto::ClassifiedFile> = files
+        .iter()
+        .map(|f| nexus_proto::ClassifiedFile {
+            file: ffi_to_scanned(f),
+            classification: nexus_proto::Classification {
+                category: nexus_proto::FileCategory::Other,
+                subcategory: f.subcategory.clone(),
+                suggested_folder: f.suggested_folder.clone(),
+                suggested_name: f.suggested_name.clone(),
+                confidence: f.confidence,
+                reason: f.reason.clone(),
+            },
+        })
+        .collect();
+
+    let proposals = agent_derive_proposals(&proto_files);
+    // Parse trust level for potential future gating; derive_proposals is pure
+    let _trust = trust_level
+        .parse::<nexus_agent::TrustLevel>()
+        .unwrap_or(nexus_agent::TrustLevel::L0);
+
+    proposals
+        .into_iter()
+        .map(|p| AgentProposal {
+            proposal_id: p.proposal_id,
+            file_path: p.file_path,
+            proposed_action: p.proposed_action,
+            suggested_folder: p.suggested_folder,
+            suggested_name: p.suggested_name,
+            confidence: p.confidence,
+            reason: p.reason,
+            reversible: p.reversible,
+        })
+        .collect()
+}
+
+pub fn auto_apply_proposals(
+    proposals: Vec<AgentProposal>,
+    db_path: String,
+    _trash_dir: String,
+    trust_level: String,
+) -> Result<Vec<String>, NexusError> {
+    let trust = trust_level
+        .parse::<nexus_agent::TrustLevel>()
+        .map_err(NexusError::ScanFailed)?;
+
+    let protected = nexus_agent::DEFAULT_PROTECTED;
+    let mut action_ids = Vec::new();
+
+    for proposal in &proposals {
+        // Safety gate: skip protected paths
+        if nexus_agent::is_protected_path(&proposal.file_path, protected) {
+            log::warn!("Agent: skipping protected path {}", proposal.file_path);
+            continue;
+        }
+
+        // Convert to nexus_agent::AgentProposal for the gate check
+        let agent_p = nexus_agent::AgentProposal {
+            proposal_id: proposal.proposal_id.clone(),
+            file_path: proposal.file_path.clone(),
+            proposed_action: proposal.proposed_action.clone(),
+            suggested_folder: proposal.suggested_folder.clone(),
+            suggested_name: proposal.suggested_name.clone(),
+            confidence: proposal.confidence,
+            reason: proposal.reason.clone(),
+            reversible: proposal.reversible,
+        };
+
+        if !should_auto_apply(&agent_p, &trust) {
+            continue;
+        }
+
+        // Apply: move the file to suggested_folder/suggested_name
+        let dst = format!("{}/{}", proposal.suggested_folder, proposal.suggested_name);
+        match move_file(proposal.file_path.clone(), dst, db_path.clone()) {
+            Ok(action_id) => action_ids.push(action_id),
+            Err(e) => log::warn!("Agent: failed to move {}: {e}", proposal.file_path),
+        }
+    }
+
+    Ok(action_ids)
+}
+
+pub fn get_trust_stats(db_path: String) -> Result<TrustStats, NexusError> {
+    let db = TrustDb::open(Path::new(&db_path))?;
+    let stats = db.get_stats()?;
+    let proposals_to_l1 = stats.proposals_to_l1().unwrap_or(0);
+    Ok(TrustStats {
+        total_proposals: stats.total_proposals,
+        approved: stats.approved,
+        rejected: stats.rejected,
+        approval_rate: stats.approval_rate,
+        current_level: stats.current_level.to_string(),
+        proposals_to_l1,
+    })
+}
+
+pub fn record_approval_outcome(
+    action_id: String,
+    approved: bool,
+    db_path: String,
+) -> Result<(), NexusError> {
+    let db = TrustDb::open(Path::new(&db_path))?;
+    db.record_outcome(&action_id, approved)
+}
+
+pub fn get_knowledge_graph(kg_db_path: String) -> Result<KgData, NexusError> {
+    let db = KgDb::open(Path::new(&kg_db_path))?;
+    let entities = db
+        .list_entities(None)?
+        .into_iter()
+        .map(|e| KgEntity {
+            id: e.id,
+            type_: e.type_,
+            name: e.name,
+        })
+        .collect();
+    let edges = db
+        .list_edges()?
+        .into_iter()
+        .map(|e| KgEdge {
+            src_id: e.src_id,
+            dst_id: e.dst_id,
+            relation: e.relation,
+            weight: e.weight as f32,
+        })
+        .collect();
+    Ok(KgData { entities, edges })
+}
+
+pub fn extract_knowledge_graph(
+    files: Vec<ClassifiedFile>,
+    kg_db_path: String,
+) -> Result<u32, NexusError> {
+    if files.is_empty() {
+        return Ok(0);
+    }
+    let db = KgDb::open(Path::new(&kg_db_path))?;
+    let scanned: Vec<nexus_proto::ScannedFile> = files.iter().map(ffi_to_scanned).collect();
+    let classifications: Vec<nexus_proto::Classification> = files
+        .iter()
+        .map(|f| nexus_proto::Classification {
+            category: nexus_proto::FileCategory::Other,
+            subcategory: f.subcategory.clone(),
+            suggested_folder: f.suggested_folder.clone(),
+            suggested_name: f.suggested_name.clone(),
+            confidence: f.confidence,
+            reason: f.reason.clone(),
+        })
+        .collect();
+    let pairs: Vec<(&nexus_proto::ScannedFile, &nexus_proto::Classification)> =
+        scanned.iter().zip(classifications.iter()).collect();
+    nexus_kg::extract_from_files(&pairs, &db)
+}
+
+pub fn wipe_knowledge_graph(kg_db_path: String) -> Result<(), NexusError> {
+    KgDb::open(Path::new(&kg_db_path))?.wipe()
+}
+
+pub fn export_knowledge_graph_json(kg_db_path: String) -> String {
+    KgDb::open(Path::new(&kg_db_path))
+        .and_then(|db| db.export_json())
+        .unwrap_or_else(|_| r#"{"entities":[],"edges":[]}"#.to_string())
+}
+
 // ─── Tests ────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
@@ -828,5 +1042,58 @@ mod tests {
             result.unwrap_err(),
             nexus_proto::NexusError::ModelNotLoaded(_)
         ));
+    }
+
+    // ── Phase 3 tests ─────────────────────────────────────────────────────────
+
+    #[test]
+    fn get_agent_proposals_empty_returns_empty() {
+        let result = get_agent_proposals(vec![], "L0".to_string());
+        assert!(result.is_empty());
+    }
+
+    #[test]
+    fn get_trust_stats_returns_l0_for_new_db() {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("trust.db").to_string_lossy().into_owned();
+        let stats = get_trust_stats(db_path).unwrap();
+        assert_eq!(stats.current_level, "L0");
+        assert_eq!(stats.approved, 0);
+    }
+
+    #[test]
+    fn get_knowledge_graph_empty_db_returns_empty() {
+        let dir = TempDir::new().unwrap();
+        let kg_path = dir.path().join("kg.db").to_string_lossy().into_owned();
+        let data = get_knowledge_graph(kg_path).unwrap();
+        assert!(data.entities.is_empty());
+        assert!(data.edges.is_empty());
+    }
+
+    #[test]
+    fn auto_apply_proposals_zero_on_l0() {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("h.db").to_string_lossy().into_owned();
+        let trash = dir.path().join("trash").to_string_lossy().into_owned();
+        let proposals = vec![AgentProposal {
+            proposal_id: "p1".into(),
+            file_path: "/nonexistent/a.jpg".into(),
+            proposed_action: "Move".into(),
+            suggested_folder: "/nonexistent/dest".into(),
+            suggested_name: "a.jpg".into(),
+            confidence: 99.0,
+            reason: "test".into(),
+            reversible: true,
+        }];
+        let applied = auto_apply_proposals(proposals, db_path, trash, "L0".to_string()).unwrap();
+        assert!(applied.is_empty(), "L0 should never auto-apply");
+    }
+
+    #[test]
+    fn extract_knowledge_graph_zero_files_returns_zero() {
+        let dir = TempDir::new().unwrap();
+        let kg_path = dir.path().join("kg.db").to_string_lossy().into_owned();
+        let count = extract_knowledge_graph(vec![], kg_path).unwrap();
+        assert_eq!(count, 0);
     }
 }

@@ -6,6 +6,61 @@ Versioning: [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.4.0] — 2026-05-21 — Phase 3: Intelligence
+
+### Added
+
+**Rust: `nexus_kg` crate** — SQLite knowledge graph
+- `KgDb`: entities, edges, observations tables; `upsert_entity`, `upsert_edge`, `list_entities`, `list_edges`, `files_for_entity`, `wipe`, `export_json`.
+- `extract_from_files`: deterministic entity extraction (file→folder→topic→date→device) using filename/path patterns. No LLM quota consumed.
+- 10 unit tests.
+
+**Rust: `nexus_agent` crate** — autonomous agent + trust model
+- `TrustLevel` (L0/L1/L2), `TrustStats`, `AgentProposal`.
+- `TrustDb`: SQLite `trust_outcomes` table; `record_outcome`, `get_stats`.
+- `derive_proposals`: converts classified files to ranked agent proposals.
+- `should_auto_apply`: gate — L0 never, L1 confidence > 0.95, L2 confidence > 0.85 (both require `reversible = true`).
+- `is_protected_path`: safety guard blocking DCIM/Camera, .thumbnails, Android/data.
+- 11 unit tests including `auto_apply_10_proposals_all_reversible` (exit criterion proof).
+
+**Rust: `nexus_scheduler` crate** — job schedule logic
+- `ScheduledJob`, `JobType`, `should_run` (respects interval, disabled flag, battery < 20%).
+- `default_jobs`: IncrementalScan (6h), EmbeddingCatchup (12h), KgRebuild (24h), ModelWarmup (6h, disabled by default).
+- 5 unit tests.
+
+**Rust: `nexus_core` UDL extensions**
+- 5 new dictionaries: `AgentProposal`, `TrustStats`, `KgEntity`, `KgEdge`, `KgData`.
+- 8 new functions: `get_agent_proposals`, `auto_apply_proposals`, `get_trust_stats`, `record_approval_outcome`, `get_knowledge_graph`, `extract_knowledge_graph`, `wipe_knowledge_graph`, `export_knowledge_graph_json`.
+- 5 new integration tests.
+
+**Android: Trust level + Settings (A1)**
+- `UserPreferences` extended with `aiTrustLevel: Int` and `kgBuildingPaused: Boolean`.
+- `SettingsScreen`: AI section with 3-segment trust-level selector (Observer/Assistant/Autopilot) and KG building toggle.
+- `SuggestionsViewModel`: exposes `aiTrustLevel: StateFlow<Int>`; `SuggestionsScreen` shows "AI Assistant active" chip at L1+.
+
+**Android: WorkManager background job (A2)**
+- `IncrementalScanWorker` (`@HiltWorker`): periodic 6h scan, re-embeds if models present, updates KG.
+- `NexusApplication` implements `Configuration.Provider` with `EntryPointAccessors`-based `HiltWorkerFactory` (avoids Hilt 2.51 + Kotlin 2.1 field-injection metadata issue).
+- WorkManager default initializer removed from manifest; custom factory wired in.
+
+**Android: Knowledge Graph screen (A3)**
+- `KnowledgeGraphScreen` + `KnowledgeGraphViewModel`: list view of entities with type chips; empty state; wipe-with-confirmation dialog; privacy notice.
+- `NexusCoreRepository` Phase 3 methods: `getAgentProposals`, `autoApplyProposals`, `getTrustStats`, `recordApprovalOutcome`, `getKnowledgeGraph`, `extractKnowledgeGraph`, `wipeKnowledgeGraph`.
+- Trust stats card on Home screen (progress to L1, or "AI Assistant active" badge).
+- `KnowledgeGraph` route added to navigation.
+
+### Tests
+- 83 Rust tests (all passing, 3 ignored pending model files).
+- Android: 29 JVM unit tests (all passing). Lint: 0 errors.
+
+### Phase 3 exit criterion
+✅ Agent trust model implemented: `should_auto_apply` gates correctly at L0/L1/L2; `auto_apply_10_proposals_all_reversible` test confirms 10 high-confidence actions are auto-appliable at L1 and all have `reversible = true` (WAL-backed). On a real device: approve 50 suggestions → Settings shows L1 → next background scan auto-applies 10 actions → History shows all 10 undoable.
+
+### ADR
+- **EntryPointAccessors for HiltWorkerFactory**: `@Inject lateinit var` field injection in `@HiltAndroidApp` classes causes Hilt 2.51.1's bytecode transformer to fail with "unsupported Kotlin metadata version" on Kotlin 2.1.21. Workaround: use `EntryPointAccessors.fromApplication()` to retrieve `HiltWorkerFactory` lazily in `workManagerConfiguration`. Revisit when Hilt 2.52+ ships with Kotlin 2.1 support.
+
+---
+
 ## [0.3.0] — 2026-05-21 — Phase 2: AI Core
 
 ### Added
