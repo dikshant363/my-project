@@ -135,6 +135,49 @@ namespace nexus_core {
     void wipe_knowledge_graph(string kg_db_path);
 
     string export_knowledge_graph_json(string kg_db_path);
+
+    // ── Phase 4a: OCR ────────────────────────────────────────────────────────────
+
+    /// Run PaddleOCR on an image/PDF file; falls back to Tesseract on unsupported script.
+    [Throws=NexusError]
+    OcrResult ocr_file(string path, string model_dir);
+
+    // ── Phase 4a: Vision ─────────────────────────────────────────────────────────
+
+    /// Compute a MobileCLIP-S0 image embedding (512-dim, L2-normalised).
+    [Throws=NexusError]
+    sequence<float> embed_image_file(string path, string model_path);
+
+    // ── Phase 4a: Visual dedup ───────────────────────────────────────────────────
+
+    /// Pass 4: find visually similar images using MobileCLIP embeddings.
+    [Throws=NexusError]
+    sequence<DuplicateGroup> find_duplicates_visual(
+        sequence<ClassifiedFile> files,
+        string model_path
+    );
+
+    // ── Phase 4a: Vault ──────────────────────────────────────────────────────────
+
+    /// Encrypt a file and move it into the vault.  Returns the new VaultItem.
+    [Throws=NexusError]
+    VaultItem seal_file(string path, sequence<u8> passphrase, string vault_db_path, string vault_dir);
+
+    /// Decrypt a vault item to a temp file.  Returns the plaintext temp-file path.
+    [Throws=NexusError]
+    string unseal_file(string item_id, sequence<u8> passphrase, string vault_db_path, string vault_tmp_dir);
+
+    /// List all items currently in the vault.
+    [Throws=NexusError]
+    sequence<VaultItem> list_vault_items(string vault_db_path);
+
+    /// Permanently remove an item from the vault (deletes the .enc blob).
+    [Throws=NexusError]
+    void delete_vault_item(string item_id, string vault_db_path, string vault_dir);
+
+    /// Delete temp plaintext files left behind by previous unseal calls.
+    [Throws=NexusError]
+    void cleanup_vault_tmp(string vault_tmp_dir);
 };
 
 [Error]
@@ -150,6 +193,20 @@ enum NexusError {
     "ModelNotLoaded",
     "EmbeddingFailed",
     "LlmError",
+    // Phase 4a: OCR
+    "OcrModelLoadFailed",
+    "OcrPreprocessFailed",
+    "OcrUnsupportedScript",
+    "OcrInferenceFailed",
+    // Phase 4a: Vision
+    "VisionModelLoadFailed",
+    "VisionInferenceFailed",
+    // Phase 4a: Vault
+    "VaultDbError",
+    "VaultItemNotFound",
+    "VaultAuthenticationRequired",
+    "VaultCryptoFailed",
+    "VaultDecryptionFailed",
 };
 
 dictionary ClassifiedFile {
@@ -250,4 +307,18 @@ dictionary KgEdge {
 dictionary KgData {
     sequence<KgEntity> entities;
     sequence<KgEdge>   edges;
+};
+
+// ── Phase 4a dictionaries ─────────────────────────────────────────────────────
+
+dictionary OcrResult {
+    string text;
+    float  confidence;
+};
+
+dictionary VaultItem {
+    string          id;
+    string          original_name;
+    sequence<string> tags;
+    i64             created_at_ms;
 };

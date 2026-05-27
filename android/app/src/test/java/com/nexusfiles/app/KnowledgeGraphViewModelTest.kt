@@ -49,7 +49,7 @@ class KnowledgeGraphViewModelTest {
 
     @Test
     fun `non-empty KG data shows Loaded state with entity count`() = runTest {
-        val entity = uniffi.nexus_core.KgEntity(id = "e1", type_ = "topic", name = "Photos")
+        val entity = uniffi.nexus_core.KgEntity(id = "e1", `type` = "topic", name = "Photos")
         val data = uniffi.nexus_core.KgData(entities = listOf(entity), edges = emptyList())
         coEvery { repository.getKnowledgeGraph() } returns Result.success(data)
 

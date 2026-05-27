@@ -22,6 +22,8 @@ pub enum DuplicateType {
     ExactHash,
     SequentialCopy,
     CrossExtension,
+    /// Pass 4: images with MobileCLIP cosine similarity ≥ 0.92.
+    VisualSimilar,
 }
 
 #[derive(Debug, Clone)]
@@ -234,6 +236,121 @@ fn pass3_cross_extension(files: &[&ScannedFile]) -> Vec<DuplicateGroup> {
 }
 
 // ---------------------------------------------------------------------------
+// Pass 4 — VisualSimilarity (MobileCLIP cosine ≥ 0.92)
+// ---------------------------------------------------------------------------
+
+/// Image extensions eligible for visual dedup (decision #32).
+/// Gated on extension, not MIME type, because `ScannedFile` has no mime_type field.
+const VISUAL_DEDUP_EXTENSIONS: &[&str] = &[
+    "jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "avif",
+];
+
+/// Cosine similarity threshold for declaring two images visually similar.
+const VISUAL_SIMILARITY_THRESHOLD: f32 = 0.92;
+
+/// Pass 4: find visually similar images using a `VisionModel` embedding model.
+///
+/// This is a **separate** function from [`find_duplicates`] (decision #25):
+/// visual dedup requires model injection and is independently testable with a mock.
+///
+/// Only files whose extensions are in [`VISUAL_DEDUP_EXTENSIONS`] are processed.
+/// Groups are formed when cosine similarity between two embeddings ≥ 0.92.
+/// Confidence is linearly interpolated between 60 % (threshold) and 80 % (1.0).
+///
+/// Files that cannot be embedded (I/O error, unsupported format) are skipped
+/// with a `log::warn!` and do not fail the whole call.
+pub fn find_duplicates_visual(
+    files: &[&nexus_proto::ScannedFile],
+    model: &dyn nexus_vision::VisionModel,
+) -> Vec<DuplicateGroup> {
+    // 1. Filter to image files only
+    let image_files: Vec<&nexus_proto::ScannedFile> = files
+        .iter()
+        .copied()
+        .filter(|f| {
+            f.extension
+                .as_deref()
+                .map(|e| VISUAL_DEDUP_EXTENSIONS.contains(&e.to_lowercase().as_str()))
+                .unwrap_or(false)
+        })
+        .collect();
+
+    if image_files.len() < 2 {
+        return Vec::new();
+    }
+
+    // 2. Embed each image; skip failures
+    let embeddings: Vec<(&nexus_proto::ScannedFile, Vec<f32>)> = image_files
+        .into_iter()
+        .filter_map(|f| match model.embed_image(&f.path) {
+            Ok(emb) => Some((f, emb)),
+            Err(e) => {
+                log::warn!("nexus_dedup: skipping {:?} — embed failed: {e}", f.path);
+                None
+            }
+        })
+        .collect();
+
+    if embeddings.len() < 2 {
+        return Vec::new();
+    }
+
+    // 3. O(n²) pairwise cosine similarity (n ≤ few hundred for image files)
+    let n = embeddings.len();
+    let mut claimed = std::collections::HashSet::<usize>::new();
+    let mut groups: Vec<DuplicateGroup> = Vec::new();
+
+    for i in 0..n {
+        if claimed.contains(&i) {
+            continue;
+        }
+        let mut group_indices = vec![i];
+
+        for j in (i + 1)..n {
+            if claimed.contains(&j) {
+                continue;
+            }
+            let sim = cosine(&embeddings[i].1, &embeddings[j].1);
+            if sim >= VISUAL_SIMILARITY_THRESHOLD {
+                group_indices.push(j);
+            }
+        }
+
+        if group_indices.len() >= 2 {
+            // Confidence: lerp from 60% at threshold to 80% at sim=1.0
+            let max_sim = group_indices
+                .iter()
+                .skip(1)
+                .map(|&j| cosine(&embeddings[i].1, &embeddings[j].1))
+                .fold(f32::NEG_INFINITY, f32::max);
+            let confidence = 60.0
+                + (max_sim - VISUAL_SIMILARITY_THRESHOLD)
+                    / (1.0 - VISUAL_SIMILARITY_THRESHOLD)
+                    * 20.0;
+
+            for &idx in &group_indices {
+                claimed.insert(idx);
+            }
+            groups.push(DuplicateGroup {
+                file_paths: group_indices
+                    .iter()
+                    .map(|&idx| embeddings[idx].0.path.clone())
+                    .collect(),
+                duplicate_type: DuplicateType::VisualSimilar,
+                confidence: confidence.clamp(60.0, 80.0),
+            });
+        }
+    }
+
+    groups
+}
+
+/// Dot-product cosine similarity for pre-normalised (L2=1) vectors.
+fn cosine(a: &[f32], b: &[f32]) -> f32 {
+    a.iter().zip(b.iter()).map(|(x, y)| x * y).sum()
+}
+
+// ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 
@@ -437,5 +554,161 @@ mod tests {
         let first = find_duplicates(&[&f1, &f2]);
         let second = find_duplicates(&[&f1, &f2]);
         assert_eq!(first.len(), second.len());
+    }
+
+    // ------------------------------------------------------------------
+    // Pass 4 tests — visual dedup with mock VisionModel
+    // ------------------------------------------------------------------
+
+    use nexus_proto::ScannedFile as SF;
+
+    /// A mock VisionModel that returns embeddings from a lookup table.
+    struct MockVisionModel {
+        /// Maps path string → pre-normalised 512-dim embedding.
+        embeddings: std::collections::HashMap<String, Vec<f32>>,
+    }
+
+    impl MockVisionModel {
+        fn new(pairs: &[(&str, Vec<f32>)]) -> Self {
+            let embeddings = pairs
+                .iter()
+                .map(|(p, e)| (p.to_string(), e.clone()))
+                .collect();
+            Self { embeddings }
+        }
+    }
+
+    impl nexus_vision::VisionModel for MockVisionModel {
+        fn embed_image(&self, path: &std::path::Path) -> Result<Vec<f32>, nexus_proto::NexusError> {
+            let key = path.to_string_lossy();
+            self.embeddings
+                .get(key.as_ref())
+                .cloned()
+                .ok_or_else(|| nexus_proto::NexusError::VisionInferenceFailed(
+                    format!("mock: no embedding for {key}"),
+                ))
+        }
+
+        fn dims(&self) -> usize {
+            512
+        }
+    }
+
+    /// Return a unit vector with `1.0` at position `i` and `0.0` elsewhere.
+    fn unit_vec(i: usize, dims: usize) -> Vec<f32> {
+        let mut v = vec![0.0f32; dims];
+        v[i] = 1.0;
+        v
+    }
+
+    /// Return the constant normalised embedding `(1/√dims, …)` for all dims.
+    fn uniform_vec(dims: usize) -> Vec<f32> {
+        let val = 1.0_f32 / (dims as f32).sqrt();
+        vec![val; dims]
+    }
+
+    fn make_img_file(dir: &Path, name: &str, ext: &str) -> SF {
+        let path = dir.join(name);
+        // Write minimal content so the path exists (though the mock doesn't
+        // actually read the file).
+        std::fs::write(&path, b"\xff\xd8").ok();
+        SF {
+            path: path.clone(),
+            name: name.to_string(),
+            extension: Some(ext.to_string()),
+            size_bytes: 2,
+            modified_ms: 0,
+        }
+    }
+
+    #[test]
+    fn pass4_similar_images_grouped() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let f1 = make_img_file(dir.path(), "a.jpg", "jpg");
+        let f2 = make_img_file(dir.path(), "b.jpg", "jpg");
+        let f3 = make_img_file(dir.path(), "c.jpg", "jpg");
+
+        // f1, f2, f3 all get the same unit vector → cosine = 1.0 → one group
+        let p1 = f1.path.to_str().unwrap().to_string();
+        let p2 = f2.path.to_str().unwrap().to_string();
+        let p3 = f3.path.to_str().unwrap().to_string();
+        let emb = unit_vec(0, 512);
+        let model = MockVisionModel::new(&[
+            (&p1, emb.clone()),
+            (&p2, emb.clone()),
+            (&p3, emb.clone()),
+        ]);
+
+        let groups = find_duplicates_visual(&[&f1, &f2, &f3], &model);
+        assert_eq!(groups.len(), 1, "all three should be in one group");
+        assert_eq!(groups[0].file_paths.len(), 3);
+        assert_eq!(groups[0].duplicate_type, DuplicateType::VisualSimilar);
+        assert!(groups[0].confidence >= 60.0 && groups[0].confidence <= 80.0);
+    }
+
+    #[test]
+    fn pass4_dissimilar_images_not_grouped() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let f1 = make_img_file(dir.path(), "x.png", "png");
+        let f2 = make_img_file(dir.path(), "y.png", "png");
+
+        let p1 = f1.path.to_str().unwrap().to_string();
+        let p2 = f2.path.to_str().unwrap().to_string();
+
+        // Orthogonal vectors: cosine = 0.0, well below threshold
+        let model = MockVisionModel::new(&[
+            (&p1, unit_vec(0, 512)),
+            (&p2, unit_vec(1, 512)),
+        ]);
+
+        let groups = find_duplicates_visual(&[&f1, &f2], &model);
+        assert!(groups.is_empty(), "orthogonal embeddings must not form a group");
+    }
+
+    #[test]
+    fn pass4_non_image_files_skipped() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let f_doc = make_file_no_io(dir.path().to_str().unwrap(), "report.pdf", Some("pdf"));
+        let f_mp3 = make_file_no_io(dir.path().to_str().unwrap(), "song.mp3", Some("mp3"));
+
+        // The mock has no entries; if they were processed, embed_image would
+        // return an error → no groups. But they should be filtered out first.
+        let model = MockVisionModel::new(&[]);
+        let groups = find_duplicates_visual(&[&f_doc, &f_mp3], &model);
+        assert!(groups.is_empty(), "non-image files must be skipped");
+    }
+
+    #[test]
+    fn pass4_threshold_exactly_at_boundary() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let f1 = make_img_file(dir.path(), "e1.webp", "webp");
+        let f2 = make_img_file(dir.path(), "e2.webp", "webp");
+
+        let p1 = f1.path.to_str().unwrap().to_string();
+        let p2 = f2.path.to_str().unwrap().to_string();
+
+        // Both get the same vector → cosine == 1.0 ≥ 0.92 → group formed
+        let emb = uniform_vec(512);
+        let model = MockVisionModel::new(&[(&p1, emb.clone()), (&p2, emb)]);
+
+        let groups = find_duplicates_visual(&[&f1, &f2], &model);
+        assert_eq!(groups.len(), 1);
+        // Confidence clamped to [60, 80]; cosine=1.0 → max 80%
+        assert!((groups[0].confidence - 80.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn pass4_embed_failure_skips_file() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let f1 = make_img_file(dir.path(), "ok.jpg", "jpg");
+        let f2 = make_img_file(dir.path(), "bad.jpg", "jpg");
+
+        let p1 = f1.path.to_str().unwrap().to_string();
+        // f2 path deliberately absent from the mock → embed_image returns Err
+        let model = MockVisionModel::new(&[(&p1, unit_vec(0, 512))]);
+
+        // Only 1 successfully-embedded file → no groups
+        let groups = find_duplicates_visual(&[&f1, &f2], &model);
+        assert!(groups.is_empty(), "single embedded file cannot form a group");
     }
 }

@@ -24,4 +24,29 @@ pub enum NexusError {
     EmbeddingFailed(String),
     #[error("LLM error: {0}")]
     LlmError(String),
+    // OCR variants (Phase 4a)
+    #[error("OCR model load failed: {0}")]
+    OcrModelLoadFailed(String),
+    #[error("OCR preprocessing failed: {0}")]
+    OcrPreprocessFailed(String),
+    #[error("OCR unsupported script")]
+    OcrUnsupportedScript,
+    #[error("OCR inference failed: {0}")]
+    OcrInferenceFailed(String),
+    // Vision variants (Phase 4a)
+    #[error("vision model load failed: {0}")]
+    VisionModelLoadFailed(String),
+    #[error("vision inference failed: {0}")]
+    VisionInferenceFailed(String),
+    // Vault variants (Phase 4a)
+    #[error("vault DB error: {0}")]
+    VaultDbError(String),
+    #[error("vault item not found: {0}")]
+    VaultItemNotFound(String),
+    #[error("vault authentication required")]
+    VaultAuthenticationRequired,
+    #[error("vault crypto failed: {0}")]
+    VaultCryptoFailed(String),
+    #[error("vault decryption failed")]
+    VaultDecryptionFailed,
 }

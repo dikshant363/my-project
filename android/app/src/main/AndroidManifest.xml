@@ -24,12 +24,10 @@
     -->
 
     <!--
-        INTERNET is used ONLY for the one-time, user-initiated model download flow.
-        After models are stored in app-private storage, this permission is not used.
-        For sideloaded production deployments, remove this line post-download.
-        Reference: PRD §2 constraint 1, §6.2.
+        INTERNET is NOT present in the release manifest (PRD §2 constraint 1: zero
+        network calls after install). Debug builds add it via the src/debug/ overlay
+        for development-time model downloads only.
     -->
-    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Needed to check if WiFi is available before user initiates a model download. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 

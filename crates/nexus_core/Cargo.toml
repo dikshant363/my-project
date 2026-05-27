@@ -5,6 +5,7 @@ edition = "2021"
 license = "MIT"
 
 [lib]
+name = "nexus_core"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
@@ -19,6 +20,9 @@ nexus_llm        = { path = "../nexus_llm" }
 nexus_kg         = { path = "../nexus_kg" }
 nexus_agent      = { path = "../nexus_agent" }
 nexus_scheduler  = { path = "../nexus_scheduler" }
+nexus_ocr        = { path = "../nexus_ocr" }
+nexus_vision     = { path = "../nexus_vision" }
+nexus_vault      = { path = "../nexus_vault" }
 uniffi = { workspace = true, features = ["build"] }
 log = { workspace = true }
 uuid = { workspace = true }

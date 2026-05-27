@@ -1,0 +1,16 @@
+[package]
+name = "nexus_vision"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Vision subsystem for Nexus Files — MobileCLIP-S0 image embeddings via ONNX Runtime"
+
+[dependencies]
+nexus_proto = { path = "../nexus_proto" }
+ort         = { workspace = true }
+ndarray     = { workspace = true }
+image       = { workspace = true }
+log         = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

@@ -72,6 +72,8 @@ fun HomeScreen(
     onAiSetupClick: () -> Unit = {},
     onChatClick: () -> Unit = {},
     onKgClick: () -> Unit = {},
+    onVaultClick: () -> Unit = {},
+    onTrashClick: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -150,6 +152,8 @@ fun HomeScreen(
                     onAiSetupClick = onAiSetupClick,
                     onChatClick = onChatClick,
                     onKgClick = onKgClick,
+                    onVaultClick = onVaultClick,
+                    onTrashClick = onTrashClick,
                 )
 
                 is HomeUiState.Error -> ErrorContent(message = state.message)
@@ -242,6 +246,8 @@ private fun DataHomeContent(
     onAiSetupClick: () -> Unit = {},
     onChatClick: () -> Unit = {},
     onKgClick: () -> Unit = {},
+    onVaultClick: () -> Unit = {},
+    onTrashClick: () -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -257,6 +263,8 @@ private fun DataHomeContent(
                 onDuplicatesClick = onDuplicatesClick,
                 onSearchClick = onSearchClick,
                 onKgClick = onKgClick,
+                onVaultClick = onVaultClick,
+                onTrashClick = onTrashClick,
             )
         }
         // Trust stats card — only shown when building toward L1
@@ -355,42 +363,66 @@ private fun QuickActionsRow(
     onDuplicatesClick: () -> Unit,
     onSearchClick: () -> Unit,
     onKgClick: () -> Unit = {},
+    onVaultClick: () -> Unit = {},
+    onTrashClick: () -> Unit = {},
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        SuggestionChip(
-            onClick = onSuggestionsClick,
-            label = { Text("Suggestions") },
-            icon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .semantics { contentDescription = "View AI organize suggestions" },
-        )
-        SuggestionChip(
-            onClick = onDuplicatesClick,
-            label = { Text("Duplicates") },
-            icon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .semantics { contentDescription = "Find duplicate files" },
-        )
-        SuggestionChip(
-            onClick = onSearchClick,
-            label = { Text("Search") },
-            icon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .semantics { contentDescription = "Search files" },
-        )
-        SuggestionChip(
-            onClick = onKgClick,
-            label = { Text("Knowledge") },
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .semantics { contentDescription = "View knowledge graph" },
-        )
+    // Two rows of chips so they don't overflow on narrow screens
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SuggestionChip(
+                onClick = onSuggestionsClick,
+                label = { Text("Suggestions") },
+                icon = { Icon(Icons.Default.Star, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "View AI organize suggestions" },
+            )
+            SuggestionChip(
+                onClick = onDuplicatesClick,
+                label = { Text("Duplicates") },
+                icon = { Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Find duplicate files" },
+            )
+            SuggestionChip(
+                onClick = onSearchClick,
+                label = { Text("Search") },
+                icon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Search files" },
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            SuggestionChip(
+                onClick = onKgClick,
+                label = { Text("Knowledge") },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "View knowledge graph" },
+            )
+            SuggestionChip(
+                onClick = onVaultClick,
+                label = { Text("Vault") },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "Open secure vault" },
+            )
+            SuggestionChip(
+                onClick = onTrashClick,
+                label = { Text("Trash") },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .semantics { contentDescription = "View trash" },
+            )
+        }
     }
 }
 

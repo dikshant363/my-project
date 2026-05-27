@@ -64,6 +64,9 @@ android {
 }
 
 dependencies {
+    // JNA for UniFFI Kotlin bindings on Android
+    implementation("net.java.dev.jna:jna:5.14.0@aar")
+
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
@@ -109,7 +112,7 @@ dependencies {
 // ---------------------------------------------------------------------------
 
 /**
- * Builds the nexus_core cdylib for arm64-v8a and x86_64 via cargo-ndk.
+ * Builds the nexus_core cdylib for arm64-v8a via cargo-ndk.
  * Outputs .so files to src/main/jniLibs/<ABI>/ so the Android build picks
  * them up automatically.
  *
@@ -117,10 +120,15 @@ dependencies {
  */
 val cargoNdkBuild by tasks.registering(Exec::class) {
     description = "Build nexus_core Rust cdylib for Android ABIs via cargo-ndk"
+    val ndkRoot = System.getenv("ANDROID_NDK_ROOT")
+        ?: System.getenv("ANDROID_NDK")
+        ?: "${System.getProperty("user.home")}/Library/Android/sdk/ndk/26.1.10909125"
+    environment("ANDROID_NDK_ROOT", ndkRoot)
+    environment("ANDROID_NDK", ndkRoot)
+    environment("NDK_ROOT", ndkRoot)
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a",
-        "-t", "x86_64",
         "-o", "${projectDir}/src/main/jniLibs",
         "build",
         "-p", "nexus_core",

@@ -324,4 +324,92 @@ class NexusCoreRepository @Inject constructor(
         runCatching {
             uniffi.nexus_core.exportKnowledgeGraphJson(modelRepo.kgDbPath())
         }.getOrDefault("{}")
+
+    // -------------------------------------------------------------------------
+    // Phase 4a: Vault methods
+    // -------------------------------------------------------------------------
+
+    /**
+     * Encrypt the file at [filePath] and move it into the vault.
+     *
+     * [passphrase] is passed as a [ByteArray] so it can be zeroized on the
+     * Rust side immediately after key derivation (decision #29).
+     */
+    suspend fun sealFile(
+        filePath: String,
+        passphrase: ByteArray,
+    ): Result<uniffi.nexus_core.VaultItem> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.sealFile(
+                    filePath,
+                    passphrase.toList().map { it.toUByte() },
+                    modelRepo.vaultDbPath(),
+                    modelRepo.vaultDir(),
+                )
+            }
+        }
+
+    /**
+     * Decrypt a vault item to a temporary file. Returns the absolute path of
+     * the decrypted temp file.
+     */
+    suspend fun unsealFile(
+        itemId: String,
+        passphrase: ByteArray,
+    ): Result<String> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.unsealFile(
+                    itemId,
+                    passphrase.toList().map { it.toUByte() },
+                    modelRepo.vaultDbPath(),
+                    modelRepo.vaultTmpDir(),
+                )
+            }
+        }
+
+    /** List all items currently in the vault. */
+    suspend fun listVaultItems(): Result<List<uniffi.nexus_core.VaultItem>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.listVaultItems(modelRepo.vaultDbPath())
+            }
+        }
+
+    /** Permanently delete a vault item and its encrypted blob. */
+    suspend fun deleteVaultItem(itemId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.deleteVaultItem(
+                    itemId,
+                    modelRepo.vaultDbPath(),
+                    modelRepo.vaultDir(),
+                )
+            }
+        }
+
+    /** Delete stale plaintext temp files from vault_tmp. Call at app startup. */
+    suspend fun cleanupVaultTmp(): Unit =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.cleanupVaultTmp(modelRepo.vaultTmpDir())
+            }
+        }
+
+    // -------------------------------------------------------------------------
+    // Phase 4a: History items for Trash screen
+    // -------------------------------------------------------------------------
+
+    /**
+     * Return all history entries that represent files currently in trash
+     * (action_type == Trash, undone == false).
+     */
+    suspend fun getTrashItems(): Result<List<uniffi.nexus_core.HistoryEntry>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.getHistory(dbPath, sinceMs = 0L)
+                    .filter { it.actionType == "Trash" && !it.undone }
+            }
+        }
 }

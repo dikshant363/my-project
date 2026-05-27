@@ -14,9 +14,13 @@ import com.nexusfiles.app.ui.onboarding.OnboardingScreen
 import com.nexusfiles.app.ui.scan.ScanScreen
 import com.nexusfiles.app.ui.search.SearchScreen
 import com.nexusfiles.app.ui.settings.SettingsScreen
+import com.nexusfiles.app.ui.startup.ModelExtractionScreen
 import com.nexusfiles.app.ui.suggestions.SuggestionsScreen
+import com.nexusfiles.app.ui.trash.TrashScreen
+import com.nexusfiles.app.ui.vault.VaultScreen
 
 sealed class NexusRoute(val route: String) {
+    data object ModelExtraction : NexusRoute("model_extraction")  // first-launch extraction
     data object Onboarding : NexusRoute("onboarding")
     data object Home : NexusRoute("home")
     data object Scan : NexusRoute("scan")
@@ -28,6 +32,8 @@ sealed class NexusRoute(val route: String) {
     data object ModelSetup : NexusRoute("model_setup")
     data object Chat : NexusRoute("chat")
     data object KnowledgeGraph : NexusRoute("knowledge_graph")
+    data object Vault          : NexusRoute("vault")
+    data object Trash          : NexusRoute("trash")
 }
 
 @Composable
@@ -36,6 +42,13 @@ fun NexusNavGraph(
     startDestination: String,
 ) {
     NavHost(navController = navController, startDestination = startDestination) {
+        composable(NexusRoute.ModelExtraction.route) {
+            ModelExtractionScreen(onComplete = {
+                navController.navigate(NexusRoute.Onboarding.route) {
+                    popUpTo(NexusRoute.ModelExtraction.route) { inclusive = true }
+                }
+            })
+        }
         composable(NexusRoute.Onboarding.route) {
             OnboardingScreen(onComplete = {
                 navController.navigate(NexusRoute.Home.route) {
@@ -55,6 +68,8 @@ fun NexusNavGraph(
                 onAiSetupClick = { navController.navigate(NexusRoute.ModelSetup.route) },
                 onChatClick = { navController.navigate(NexusRoute.Chat.route) },
                 onKgClick = { navController.navigate(NexusRoute.KnowledgeGraph.route) },
+                onVaultClick = { navController.navigate(NexusRoute.Vault.route) },
+                onTrashClick = { navController.navigate(NexusRoute.Trash.route) },
             )
         }
 
@@ -118,6 +133,14 @@ fun NexusNavGraph(
 
         composable(NexusRoute.KnowledgeGraph.route) {
             KnowledgeGraphScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(NexusRoute.Vault.route) {
+            VaultScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(NexusRoute.Trash.route) {
+            TrashScreen(onBack = { navController.popBackStack() })
         }
     }
 }

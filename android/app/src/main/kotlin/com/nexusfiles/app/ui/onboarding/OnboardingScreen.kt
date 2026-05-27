@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -99,11 +100,11 @@ fun OnboardingScreen(
                 val isSelected = i == pagerState.currentPage
                 Surface(
                     modifier = Modifier.size(if (isSelected) 10.dp else 8.dp),
-                    shape = MaterialTheme.shapes.extraSmall,
+                    shape = CircleShape,
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.primary
                     } else {
-                        MaterialTheme.colorScheme.outline
+                        MaterialTheme.colorScheme.outlineVariant
                     },
                 ) {}
             }

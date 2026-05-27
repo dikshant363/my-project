@@ -1,0 +1,21 @@
+[package]
+name = "nexus_vault"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Encrypted vault subsystem for Nexus Files — AES-256-GCM + Argon2id"
+
+[dependencies]
+nexus_proto   = { path = "../nexus_proto" }
+nexus_history = { path = "../nexus_history" }
+rusqlite      = { workspace = true }
+uuid          = { workspace = true }
+serde         = { workspace = true }
+serde_json    = { workspace = true }
+log           = { workspace = true }
+aes-gcm       = { workspace = true }
+argon2        = { workspace = true }
+zeroize       = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

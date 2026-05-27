@@ -1,0 +1,16 @@
+[package]
+name = "nexus_ocr"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "OCR subsystem for Nexus Files — PaddleOCR PP-OCRv4 mobile ONNX + Tesseract stub"
+
+[dependencies]
+nexus_proto = { path = "../nexus_proto" }
+ort         = { workspace = true }
+ndarray     = { workspace = true }
+image       = { workspace = true }
+log         = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

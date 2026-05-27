@@ -33,7 +33,7 @@ fun FileCard(
     file: uniffi.nexus_core.ClassifiedFile,
     modifier: Modifier = Modifier,
 ) {
-    val confidence = (file.confidence * 100).roundToInt()
+    val confidence = file.confidence.roundToInt()
     val subcategoryLabel = file.subcategory ?: ""
     val description = buildString {
         append(file.name)

@@ -19,6 +19,10 @@ pub enum ActionType {
     Rename,
     Trash,
     Mkdir,
+    /// File moved into the encrypted vault. `metadata` field holds the vault item ID.
+    VaultSeal,
+    /// File unsealed from vault to a temp location for viewing.
+    VaultUnseal,
 }
 
 impl std::fmt::Display for ActionType {
@@ -28,6 +32,8 @@ impl std::fmt::Display for ActionType {
             ActionType::Rename => write!(f, "Rename"),
             ActionType::Trash => write!(f, "Trash"),
             ActionType::Mkdir => write!(f, "Mkdir"),
+            ActionType::VaultSeal => write!(f, "VaultSeal"),
+            ActionType::VaultUnseal => write!(f, "VaultUnseal"),
         }
     }
 }
@@ -41,6 +47,8 @@ impl std::str::FromStr for ActionType {
             "Rename" => Ok(ActionType::Rename),
             "Trash" => Ok(ActionType::Trash),
             "Mkdir" => Ok(ActionType::Mkdir),
+            "VaultSeal" => Ok(ActionType::VaultSeal),
+            "VaultUnseal" => Ok(ActionType::VaultUnseal),
             other => Err(format!("unknown action type: {other}")),
         }
     }
@@ -58,6 +66,8 @@ pub struct HistoryEntry {
     pub timestamp_ms: i64,
     /// Whether this action has been undone.
     pub undone: bool,
+    /// Optional metadata — stores vault item ID for VaultSeal/VaultUnseal entries.
+    pub metadata: Option<String>,
 }
 
 // ---------------------------------------------------------------------------
@@ -90,7 +100,8 @@ impl HistoryDb {
                 src_path     TEXT NOT NULL,
                 dst_path     TEXT,
                 timestamp_ms INTEGER NOT NULL,
-                undone       INTEGER NOT NULL DEFAULT 0
+                undone       INTEGER NOT NULL DEFAULT 0,
+                metadata     TEXT
             );
             CREATE INDEX IF NOT EXISTS idx_timestamp ON history(timestamp_ms);",
         )
@@ -111,8 +122,8 @@ impl HistoryDb {
         self.conn
             .execute(
                 "INSERT INTO history
-                    (action_id, action_type, src_path, dst_path, timestamp_ms, undone)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                    (action_id, action_type, src_path, dst_path, timestamp_ms, undone, metadata)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                 params![
                     entry.action_id,
                     entry.action_type.to_string(),
@@ -120,6 +131,7 @@ impl HistoryDb {
                     entry.dst_path,
                     entry.timestamp_ms,
                     entry.undone as i64,
+                    entry.metadata,
                 ],
             )
             .map_err(|e| NexusError::HistoryDbError(e.to_string()))?;
@@ -135,7 +147,7 @@ impl HistoryDb {
         let entry: HistoryEntry = self
             .conn
             .query_row(
-                "SELECT action_id, action_type, src_path, dst_path, timestamp_ms, undone
+                "SELECT action_id, action_type, src_path, dst_path, timestamp_ms, undone, metadata
                  FROM history WHERE action_id = ?1",
                 params![action_id],
                 row_to_entry,
@@ -170,7 +182,7 @@ impl HistoryDb {
         let mut stmt = self
             .conn
             .prepare(
-                "SELECT action_id, action_type, src_path, dst_path, timestamp_ms, undone
+                "SELECT action_id, action_type, src_path, dst_path, timestamp_ms, undone, metadata
                  FROM history
                  WHERE timestamp_ms >= ?1
                  ORDER BY timestamp_ms DESC
@@ -191,13 +203,16 @@ impl HistoryDb {
 
     /// Delete history entries older than 30 days.
     ///
+    /// `VaultSeal` entries are intentionally excluded from pruning: deleting them
+    /// would orphan the encrypted blobs they reference (decision #33).
+    ///
     /// Returns the number of rows deleted.
     pub fn prune_old(&self) -> Result<usize, NexusError> {
         let cutoff_ms = now_ms() - 30 * 24 * 60 * 60 * 1000_i64;
         let deleted = self
             .conn
             .execute(
-                "DELETE FROM history WHERE timestamp_ms < ?1",
+                "DELETE FROM history WHERE timestamp_ms < ?1 AND action_type != 'VaultSeal'",
                 params![cutoff_ms],
             )
             .map_err(|e| NexusError::HistoryDbError(e.to_string()))?;
@@ -235,6 +250,7 @@ fn row_to_entry(row: &rusqlite::Row<'_>) -> rusqlite::Result<HistoryEntry> {
         dst_path: row.get(3)?,
         timestamp_ms: row.get(4)?,
         undone: row.get::<_, i64>(5)? != 0,
+        metadata: row.get(6)?,
     })
 }
 
@@ -272,6 +288,7 @@ mod tests {
             dst_path: dst.map(str::to_string),
             timestamp_ms: now_ms(),
             undone: false,
+            metadata: None,
         }
     }
 
@@ -405,6 +422,7 @@ mod tests {
             dst_path: None,
             timestamp_ms: 1_700_000_000_000,
             undone: false,
+            metadata: None,
         };
 
         let json = serde_json::to_string(&entry).unwrap();
@@ -418,7 +436,32 @@ mod tests {
         assert_eq!(decoded.undone, entry.undone);
     }
 
-    // 10 (bonus) --------------------------------------------------------------
+    // 10 — VaultSeal entries survive prune_old() ---------------------------------
+    #[test]
+    fn prune_keeps_vault_seal_entries() {
+        let db = in_memory_db();
+        // Old VaultSeal entry (31 days ago) — should NOT be pruned
+        let old_ts = now_ms() - 31 * 24 * 60 * 60 * 1000_i64;
+        let mut vault_entry = make_entry(ActionType::VaultSeal, "/secret.pdf", None);
+        vault_entry.timestamp_ms = old_ts;
+        vault_entry.metadata = Some("vault-item-uuid-123".to_string());
+        db.record(vault_entry).unwrap();
+
+        // Old regular entry (31 days ago) — should be pruned
+        let mut old_move = make_entry(ActionType::Move, "/old.txt", Some("/new.txt"));
+        old_move.timestamp_ms = old_ts;
+        db.record(old_move).unwrap();
+
+        let pruned = db.prune_old().unwrap();
+        assert_eq!(pruned, 1, "only the Move entry should be pruned");
+
+        let remaining = db.list(0, 10).unwrap();
+        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining[0].action_type, ActionType::VaultSeal);
+        assert_eq!(remaining[0].metadata.as_deref(), Some("vault-item-uuid-123"));
+    }
+
+    // 11 (bonus) --------------------------------------------------------------
     #[test]
     fn action_ids_are_unique_uuids() {
         let db = in_memory_db();

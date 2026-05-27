@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*"]
+members = ["crates/*", "tooling/uniffi-bindgen"]
 
 [workspace.dependencies]
 thiserror = "1"
@@ -22,3 +22,8 @@ tokenizers = "0.21"
 ndarray  = "0.17"
 tokio        = { version = "1", features = ["rt", "time"] }
 llama-cpp-2  = "0.1"
+# Phase 4a new deps
+image   = { version = "0.25", features = ["jpeg", "png", "webp"] }
+aes-gcm = "0.10"
+argon2  = "0.5"
+zeroize = { version = "1", features = ["derive"] }

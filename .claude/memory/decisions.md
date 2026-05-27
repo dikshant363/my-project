@@ -12,6 +12,14 @@ Append-only log. Newest at the top. Format:
 
 ---
 
+## 2026-05-27 — Phase 4a: Vault envelope encryption + separate visual dedup surface
+**Context:** (1) Android Keystore keys are non-exportable, making the original spec's "Rust calls HKDF(Keystore key)" approach unimplementable. (2) Visual dedup requires a `VisionModel` dependency that the existing `find_duplicates()` signature didn't support. (3) `VaultSeal` WAL entries needed prune protection.
+**Decision:** (1) Envelope encryption: Kotlin wraps a random DEK via the Keystore for biometric path; Rust uses Argon2id to derive the DEK for passphrase path. Both paths co-exist. (2) `find_duplicates_visual(files, &dyn VisionModel)` is a separate function from `find_duplicates()` — model-free separation for testability. (3) `prune_old()` now skips `VaultSeal` entries to prevent orphaned `.enc` blobs. (4) INTERNET permission removed from release manifest; debug overlay adds it back for dev builds.
+**Consequences:** Vault passphrase path fully implemented and tested. Biometric path requires Android Keystore wrap/unwrap flow in Kotlin (not yet wired; VaultViewModel holds passphrase in session memory). Visual dedup is independently testable with a mock VisionModel. WAL integrity maintained across 30-day pruning window.
+**Revisit when:** Biometric/Keystore DEK wrap is fully implemented in VaultKeyManager; at that point `sessionPassphrase` can be replaced with a Keystore-backed session key handle.
+
+---
+
 ## 2026-05-21 — Android app toolchain requires JDK 17 daemon even on JDK 25 host
 **Context:** The host machine has JDK 25. AGP 8.7 + Kotlin 2.1.21's bundled IntelliJ platform cannot parse JDK 25 version strings (`JavaVersion.parse` throws `IllegalArgumentException: 25.0.2`), crashing even during `.kts` build script compilation.
 **Decision:** Pin `org.gradle.java.home` in `gradle.properties` to the Homebrew JDK 17 installation. Disable KSP K2 mode (`ksp.useKSP2=false`) to avoid a separate `KSTypeArgument.type should not have been null` bug in KSP 2.x + Hilt on Kotlin 2.1.x.

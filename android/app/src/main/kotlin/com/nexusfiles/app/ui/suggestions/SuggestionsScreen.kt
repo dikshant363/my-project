@@ -268,7 +268,7 @@ private fun SuggestionCard(
     isApproved: Boolean,
     isRejected: Boolean,
 ) {
-    val confidence = (suggestion.confidence * 100).roundToInt()
+    val confidence = suggestion.confidence.roundToInt()
     val chipColor = when {
         confidence >= 85 -> Color(0xFF43A047) // green
         confidence >= 60 -> Color(0xFFFFB300) // amber

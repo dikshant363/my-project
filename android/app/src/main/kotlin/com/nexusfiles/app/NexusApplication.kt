@@ -8,6 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.nexusfiles.app.work.IncrementalScanWorker
+import com.nexusfiles.app.work.MonitoringWorker
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -49,11 +50,33 @@ class NexusApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+
+        // Register notification channels for MonitoringWorker (A3).
+        MonitoringWorker.createNotificationChannels(this)
+
+        // Incremental scan + monitoring, chained: scan first, then monitor.
+        val scanRequest = PeriodicWorkRequestBuilder<IncrementalScanWorker>(6, TimeUnit.HOURS)
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiresBatteryNotLow(true)
+                    .build()
+            )
+            .build()
+
         WorkManager.getInstance(this)
             .enqueueUniquePeriodicWork(
                 "nexus_incremental_scan",
                 ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<IncrementalScanWorker>(6, TimeUnit.HOURS)
+                scanRequest,
+            )
+
+        // MonitoringWorker also runs every 6 hours, independent of scan chain,
+        // to check for suggestions and trash expirations.
+        WorkManager.getInstance(this)
+            .enqueueUniquePeriodicWork(
+                "nexus_monitoring",
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<MonitoringWorker>(6, TimeUnit.HOURS)
                     .setConstraints(
                         Constraints.Builder()
                             .setRequiresBatteryNotLow(true)

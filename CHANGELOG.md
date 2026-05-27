@@ -6,6 +6,88 @@ Versioning: [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.5.0] — 2026-05-27 — Phase 4a: Specialized Features
+
+### Added
+
+**R0 — INTERNET permission fix**
+- Removed `INTERNET` from release `AndroidManifest.xml` (PRD §2.1 non-negotiable).
+- Added `android/app/src/debug/AndroidManifest.xml` overlay that grants `INTERNET` in debug builds only (for dev-time model downloads).
+
+**Rust: `nexus_ocr` crate** — on-device OCR
+- `OcrEngine` trait + `PaddleOcrEngine`: ONNX inference, 3×48×320 NCHW input, greedy CTC decode, per-line confidence aggregation.
+- `TesseractEngine` stub (returns `OcrModelLoadFailed` until linked).
+- `ocr_file(path, model_dir)` public entry point; dispatches to PaddleOCR.
+- 7 unit tests.
+
+**Rust: `nexus_vision` crate** — MobileCLIP-S0 image embeddings
+- `VisionModel` trait with `embed_image(&Path) -> Result<Vec<f32>>` + `dims() -> usize`.
+- `MobileClipEngine`: ONNX session, NCHW [1,3,256,256] input (decision #30), CLIP mean/std normalization, 512-dim L2-normalized output.
+- `embed_image(path, model_path)` public entry point.
+- 5 unit tests.
+
+**Rust: `nexus_dedup` — Pass 4 visual similarity**
+- `DuplicateType::VisualSimilar` variant.
+- `find_duplicates_visual(files, model)`: separate function (decision #25) with `&dyn VisionModel` injection.
+- Extension gating: jpg/jpeg/png/webp/heic/heif/gif/bmp/avif (decision #32).
+- Confidence linearly interpolated 60–80% from cosine threshold 0.92 to 1.0.
+- 5 new unit tests (mock VisionModel, threshold boundary, embed-failure skip, non-image skip).
+
+**Rust: `nexus_vault` crate** — encrypted vault
+- `VaultDb` (SQLite): `vault_items` schema with `original_path_enc` (AES-GCM, decision #28), `path_nonce`, `blob_path`, `nonce`, `salt`, `created_at`, `tags_json`.
+- `seal_file`: Argon2id key derivation (64MiB/3iter), AES-256-GCM encryption, plaintext file removal, VaultSeal WAL entry.
+- `unseal_file`: decrypts content + path, writes to `vault_tmp/`; passphrase zeroized (decision #29).
+- `list_vault_items`, `delete_vault_item`, `cleanup_vault_tmp` (decision #27).
+- 8 unit tests (round-trip, wrong passphrase, nonce uniqueness, VaultSeal WAL pruning).
+
+**Rust: `nexus_history` — VaultSeal/VaultUnseal WAL support**
+- `ActionType::VaultSeal` and `VaultUnseal` variants.
+- `HistoryEntry.metadata: Option<String>` field (stores vault item ID for VaultSeal).
+- `prune_old()`: exempts `VaultSeal` entries to prevent orphaned .enc blobs (decision #33).
+- New test `prune_keeps_vault_seal_entries`.
+
+**Rust: `nexus_core` UDL + lib — Phase 4a surface (R5)**
+- New UDL dictionaries: `OcrResult { text, confidence }`, `VaultItem { id, original_name, tags, created_at_ms }`.
+- 11 new `NexusError` variants: `OcrModelLoadFailed`, `OcrPreprocessFailed`, `OcrUnsupportedScript`, `OcrInferenceFailed`, `VisionModelLoadFailed`, `VisionInferenceFailed`, `VaultDbError`, `VaultItemNotFound`, `VaultAuthenticationRequired`, `VaultCryptoFailed`, `VaultDecryptionFailed`.
+- 9 new namespace functions: `ocr_file`, `embed_image_file`, `find_duplicates_visual`, `seal_file`, `unseal_file`, `list_vault_items`, `delete_vault_item`, `cleanup_vault_tmp`.
+- 7 new Phase 4a unit tests in nexus_core.
+- Kotlin UniFFI bindings regenerated via `tooling/uniffi/generate.sh`.
+
+**Android: VaultScreen + VaultViewModel (A1)**
+- `VaultUiState`: `Loading / Locked / Unlocked(items) / Error`.
+- `VaultScreen`: opaque locked tiles (not blurred — decision #9), session-locked vault.
+- `VaultStatusBanner`: always-visible session status pinned below TopAppBar (decision #10).
+- `EnrollmentDialog`: passphrase + confirmation re-entry, min 8 chars, strength indicator (decision #11), permanent data-loss warning (decision #12).
+- Session passphrase held in-memory; zeroized on ViewModel cleared.
+- `NexusRoute.Vault` added; reachable from Home quick-actions.
+
+**Android: KnowledgeGraphScreen force-directed canvas (A2)**
+- Replaced `LazyColumn` list with Fruchterman–Reingold force-directed `Canvas` (decision #35).
+- Max 100 visible nodes; overflow badge shows "+N more".
+- Pinch-zoom (0.3× – 3.0×, decision #17) and pan via `detectTransformGestures`.
+- One-time first-visit `ModalBottomSheet` tutorial (decision #16).
+- KgEdge data passed to screen via updated `KgUiState.Loaded`.
+- Labels drawn via native canvas `drawText`; min 48dp node touch targets (decision #15).
+
+**Android: MonitoringWorker + TrashScreen (A3)**
+- `MonitoringWorker` (`@HiltWorker`): checks for ≥ 5 new suggestions and trash items ≥ 30 days old; posts `NotificationCompat` notifications with rate-limiting (no auto-purge, PRD §2.5).
+- `MonitoringWorker.createNotificationChannels` called from `NexusApplication.onCreate`.
+- `TrashScreen` + `TrashViewModel`: sticky header (count, nearest expiry badge), `SearchBar`, sort `DropdownMenu` (newest/oldest/expiring soon, decision #20), `AlertDialog` guard on "Delete now" + "Empty Trash" (decision #18).
+- `NexusRoute.Trash` added; reachable from Home quick-actions.
+
+### Changed
+- `HomeScreen` / `QuickActionsRow`: expanded to two chip rows adding Vault and Trash shortcuts.
+- `UserPreferencesRepository`: added `vaultEnrolled` preference key.
+- `ModelRepository`: added `vaultDbPath()`, `vaultDir()`, `vaultTmpDir()` paths.
+- `NexusCoreRepository`: added vault methods (`sealFile`, `unsealFile`, `listVaultItems`, `deleteVaultItem`, `cleanupVaultTmp`) and `getTrashItems()`.
+- `ModelRepository`: fixed pre-existing `getColumnIndex` lint error → `getColumnIndexOrThrow`.
+
+### Fixed
+- INTERNET permission not removed from release manifest (PRD §2.1 non-negotiable).
+- `prune_old()` could delete VaultSeal WAL entries leaving orphaned .enc blobs.
+
+---
+
 ## [0.4.0] — 2026-05-21 — Phase 3: Intelligence
 
 ### Added

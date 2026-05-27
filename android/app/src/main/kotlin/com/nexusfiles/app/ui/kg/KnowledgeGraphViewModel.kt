@@ -14,6 +14,7 @@ sealed interface KgUiState {
     data object Loading : KgUiState
     data class Loaded(
         val entities: List<uniffi.nexus_core.KgEntity>,
+        val edges: List<uniffi.nexus_core.KgEdge>,
         val entityCount: Int,
     ) : KgUiState
     data object Empty : KgUiState
@@ -38,7 +39,11 @@ class KnowledgeGraphViewModel @Inject constructor(
                     _uiState.value = if (data.entities.isEmpty()) {
                         KgUiState.Empty
                     } else {
-                        KgUiState.Loaded(data.entities, data.entities.size)
+                        KgUiState.Loaded(
+                            entities = data.entities,
+                            edges = data.edges,
+                            entityCount = data.entities.size,
+                        )
                     }
                 }
                 .onFailure { e ->

@@ -16,7 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -195,11 +195,11 @@ private fun HistoryEntryRow(
 }
 
 private fun actionTypeIcon(actionType: String): ImageVector = when (actionType.lowercase()) {
-    "move" -> Icons.Default.DriveFileMove
+    "move" -> Icons.AutoMirrored.Filled.DriveFileMove
     "trash", "delete" -> Icons.Default.Delete
     "rename" -> Icons.Default.Edit
     "mkdir" -> Icons.Default.CreateNewFolder
-    else -> Icons.Default.DriveFileMove
+    else -> Icons.AutoMirrored.Filled.DriveFileMove
 }
 
 private fun relativeTime(timestampMs: Long): String {

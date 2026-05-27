@@ -1,0 +1,13 @@
+# Cargo build configuration for Nexus Files.
+# This file is checked in; do not put secrets here.
+
+# ── Android cross-compilation ────────────────────────────────────────────────
+# llama-cpp-sys-2 v0.1.146 uses posix_madvise() and POSIX_MADV_* constants
+# which Android NDK 26 Bionic does not expose.
+#
+# Fix: the llama-mmap.cpp source in the Cargo registry cache has been patched
+# at build time by scripts/patch-android-compat.py (run once per machine).
+# The patch adds an Android-specific posix_madvise() wrapper inline.
+#
+# If you see "POSIX_MADV_WILLNEED undeclared" errors on a new machine, run:
+#   python3 tooling/scripts/patch_llama_android.py

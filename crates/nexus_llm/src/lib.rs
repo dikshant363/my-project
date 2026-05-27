@@ -36,6 +36,26 @@ impl Default for LlamaParams {
 
 // ── Format helpers ────────────────────────────────────────────────────────────
 
+/// Detect the chat format from the model filename.
+pub fn detect_chat_format(model_path: &Path) -> ChatFormat {
+    let name = model_path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if name.contains("gemma") {
+        ChatFormat::Gemma3
+    } else {
+        // Qwen2.5, Phi, ChatML-tagged models, and everything else: use ChatML
+        ChatFormat::ChatML
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChatFormat {
+    Gemma3,
+    ChatML,
+}
+
 /// Format messages as the Gemma-3 chat template.
 /// Exposed publicly so callers can inspect the formatted prompt.
 pub fn format_gemma3_chat(messages: &[ChatMessage]) -> String {
@@ -70,6 +90,32 @@ pub fn format_gemma3_chat(messages: &[ChatMessage]) -> String {
     prompt
 }
 
+/// Format messages as ChatML — compatible with Qwen2.5, Phi-3.5, and many others.
+pub fn format_chatml(messages: &[ChatMessage]) -> String {
+    let mut prompt = String::new();
+    for msg in messages {
+        let role = match msg.role.as_str() {
+            "assistant" => "assistant",
+            "system" => "system",
+            _ => "user",
+        };
+        prompt.push_str(&format!(
+            "<|im_start|>{}\n{}<|im_end|>\n",
+            role, msg.content
+        ));
+    }
+    prompt.push_str("<|im_start|>assistant\n");
+    prompt
+}
+
+/// Format messages using the detected format for the given model path.
+pub fn format_chat(messages: &[ChatMessage], model_path: &Path) -> String {
+    match detect_chat_format(model_path) {
+        ChatFormat::Gemma3 => format_gemma3_chat(messages),
+        ChatFormat::ChatML => format_chatml(messages),
+    }
+}
+
 // ── LlamaSession ─────────────────────────────────────────────────────────────
 
 /// A single loaded llama.cpp model session.
@@ -80,6 +126,7 @@ pub struct LlamaSession {
     #[cfg(not(feature = "llm"))]
     _marker: std::marker::PhantomData<()>,
     params: LlamaParams,
+    pub model_path: PathBuf,
 }
 
 #[cfg(feature = "llm")]
@@ -110,6 +157,7 @@ impl LlamaSession {
             Ok(Self {
                 inner: LlamaSessionInner { backend, model },
                 params,
+                model_path: model_path.to_path_buf(),
             })
         }
         #[cfg(not(feature = "llm"))]
@@ -141,10 +189,14 @@ impl LlamaSession {
         }
     }
 
-    /// Generate a chat reply for the given message history.
+    /// Generate a chat reply. Format and stop tokens are auto-detected from the model filename.
     pub fn chat(&self, messages: &[ChatMessage], max_tokens: u32) -> Result<String, NexusError> {
-        let prompt = format_gemma3_chat(messages);
-        self.generate(&prompt, max_tokens, &["<end_of_turn>", "<eos>"])
+        let fmt = detect_chat_format(&self.model_path);
+        let (prompt, stop_tokens): (String, &[&str]) = match fmt {
+            ChatFormat::Gemma3 => (format_gemma3_chat(messages), &["<end_of_turn>", "<eos>"]),
+            ChatFormat::ChatML => (format_chatml(messages), &["<|im_end|>", "<|endoftext|>"]),
+        };
+        self.generate(&prompt, max_tokens, stop_tokens)
     }
 
     #[cfg(feature = "llm")]

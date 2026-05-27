@@ -2,6 +2,9 @@ package com.nexusfiles.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nexusfiles.app.data.THEME_DARK
+import com.nexusfiles.app.data.THEME_LIGHT
+import com.nexusfiles.app.data.THEME_SYSTEM
 import com.nexusfiles.app.data.UserPreferences
 import com.nexusfiles.app.data.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,10 +29,16 @@ class SettingsViewModel @Inject constructor(
             initialValue = UserPreferences(),
         )
 
-    /** Update the dark-mode preference. [System] maps to no override (dark = false). */
+    /** Persist a 3-way theme choice (Light / System / Dark). */
     fun setTheme(theme: ThemeSetting) {
         viewModelScope.launch {
-            prefsRepo.setDarkMode(theme == ThemeSetting.Dark)
+            prefsRepo.setThemeSetting(
+                when (theme) {
+                    ThemeSetting.Light  -> THEME_LIGHT
+                    ThemeSetting.System -> THEME_SYSTEM
+                    ThemeSetting.Dark   -> THEME_DARK
+                }
+            )
         }
     }
 
@@ -47,11 +56,10 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Clear onboarding state (used by "Clear app data" confirmation). */
+    /** Wipe all user preferences (theme, trust level, onboarding state). Files are untouched. */
     fun clearAppData() {
         viewModelScope.launch {
-            // Phase 1: only clears onboarding state. Full wipe is Phase 3.
-            prefsRepo.setOnboardingComplete()
+            prefsRepo.clearAll()
         }
     }
 }
