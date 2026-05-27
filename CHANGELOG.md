@@ -85,6 +85,21 @@ Versioning: [Semantic Versioning](https://semver.org/).
 ### Fixed
 - INTERNET permission not removed from release manifest (PRD §2.1 non-negotiable).
 - `prune_old()` could delete VaultSeal WAL entries leaving orphaned .enc blobs.
+- `TrashScreen` "Delete permanently" button was calling `restore()` (moving file back to original location) instead of deleting it. Fixed by adding `purge_from_trash` and `empty_trash` to Rust core, UDL, and the Kotlin layer.
+- `nexus_ocr`: `clippy::erasing_op` hard errors from NCHW channel-offset constants (`0 * 48 * 320`) — fixed with named `CHANNEL_STRIDE` constant.
+- `nexus_vision`: `clippy::excessive_precision` warnings on canonical CLIP normalization constants — suppressed with `#[allow]` + explaining comment.
+- Unused `ListItem` import and dead `EXPIRY_WARNING_MS` constant in `TrashScreen`.
+
+**Rust: `nexus_core` — Trash management (purge)**
+- Added `purge_from_trash(action_id, db_path)`: marks WAL entry undone then deletes the file from the trash folder (permanent, irreversible).
+- Added `empty_trash(db_path)`: purges all un-done Trash WAL entries; returns count of items deleted.
+- 2 new unit tests (`purge_from_trash_deletes_file_and_marks_undone`, `empty_trash_removes_all_trashed_files`).
+- UDL updated with two new namespace functions; Kotlin bindings regenerated.
+
+**Android: Trash hard-delete wiring**
+- `NexusCoreRepository.purgeFromTrash()` and `emptyTrash()`.
+- `TrashViewModel.permanentlyDelete()` and `emptyTrash()`.
+- `TrashScreen` dialogs now call correct ViewModel methods.
 
 ---
 

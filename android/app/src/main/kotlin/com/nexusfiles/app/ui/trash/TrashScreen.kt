@@ -27,7 +27,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBar
@@ -54,7 +53,6 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private val DATE_FMT = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
-private val EXPIRY_WARNING_MS = TimeUnit.DAYS.toMillis(28) // warn when < 2 days left to 30
 
 /**
  * Trash screen (A3).
@@ -90,17 +88,13 @@ fun TrashScreen(
             title = { Text("Delete permanently?") },
             text = {
                 Text(
-                    "This file will be permanently deleted and cannot be recovered.",
+                    "This file will be permanently deleted from your device and cannot be recovered.",
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        // Permanent delete = undo-not-possible; here we just re-trash
-                        // the item from trash — the Rust WAL marks it as "undone" so
-                        // it disappears from the trash list. Actual file deletion is
-                        // handled by the Rust trash_file operation.
-                        viewModel.restore(actionId) // placeholder — no hard-delete in R4
+                        viewModel.permanentlyDelete(actionId)
                         confirmDeleteId = null
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -123,16 +117,14 @@ fun TrashScreen(
             title = { Text("Empty Trash?") },
             text = {
                 Text(
-                    "All files in Trash will be permanently deleted. This cannot be undone.",
+                    "All files in Trash will be permanently deleted from your device. This cannot be undone.",
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        // Phase 4a: mark all trash items as undone (simulate purge)
-                        // Real hard-delete via nexus_vault.delete_vault_item would go here.
                         confirmEmptyTrash = false
-                        viewModel.refresh()
+                        viewModel.emptyTrash()
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.semantics { contentDescription = "Confirm empty trash" },

@@ -80,13 +80,15 @@ impl OcrEngine for PaddleOcrEngine {
         let img = image::imageops::resize(&img, 320, 48, image::imageops::FilterType::Triangle);
 
         // 3. Build NCHW tensor [1, 3, 48, 320] normalized to [0, 1]
-        let mut tensor_data = vec![0f32; 3 * 48 * 320];
+        //    CHANNEL_STRIDE = height × width = 48 × 320 = 15 360 elements per channel.
+        const CHANNEL_STRIDE: usize = 48 * 320;
+        let mut tensor_data = vec![0f32; 3 * CHANNEL_STRIDE];
         for (i, pixel) in img.pixels().enumerate() {
             let y = i / 320;
             let x = i % 320;
-            tensor_data[0 * 48 * 320 + y * 320 + x] = pixel[0] as f32 / 255.0; // R
-            tensor_data[1 * 48 * 320 + y * 320 + x] = pixel[1] as f32 / 255.0; // G
-            tensor_data[2 * 48 * 320 + y * 320 + x] = pixel[2] as f32 / 255.0; // B
+            tensor_data[y * 320 + x]                    = pixel[0] as f32 / 255.0; // R ch0
+            tensor_data[CHANNEL_STRIDE + y * 320 + x]   = pixel[1] as f32 / 255.0; // G ch1
+            tensor_data[2 * CHANNEL_STRIDE + y * 320 + x] = pixel[2] as f32 / 255.0; // B ch2
         }
 
         let array = Array4::from_shape_vec((1usize, 3usize, 48usize, 320usize), tensor_data)

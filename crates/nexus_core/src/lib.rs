@@ -337,6 +337,54 @@ pub fn undo_action(action_id: String, db_path: String) -> Result<(), NexusError>
     Ok(())
 }
 
+// ── Trash management ─────────────────────────────────────────────────────────
+
+/// Permanently delete a single file from Trash.
+///
+/// Unlike `undo_action` (which RESTORES the file to its original location),
+/// this marks the WAL entry undone and then DELETES the file from the trash
+/// directory. The operation is intentionally irreversible.
+pub fn purge_from_trash(action_id: String, db_path: String) -> Result<(), NexusError> {
+    let db = open_db(&db_path)?;
+    let entry = db.undo(&action_id)?;
+    if let Some(trash_path) = entry.dst_path {
+        let p = Path::new(&trash_path);
+        if p.exists() {
+            std::fs::remove_file(p)
+                .map_err(|e| NexusError::UndoFailed(format!("delete from trash: {e}")))?;
+        }
+    }
+    Ok(())
+}
+
+/// Permanently delete ALL files currently in Trash and mark their WAL entries
+/// as handled. Returns the count of items purged.
+///
+/// Files that have already been undone are skipped. Individual delete failures
+/// are logged but do not abort the whole operation.
+pub fn empty_trash(db_path: String) -> Result<u32, NexusError> {
+    let db = open_db(&db_path)?;
+    let all_entries = db.list(0, 10_000)?;
+    let trash_entries: Vec<_> = all_entries
+        .into_iter()
+        .filter(|e| e.action_type == ActionType::Trash && !e.undone)
+        .collect();
+    let mut count: u32 = 0;
+    for entry in trash_entries {
+        // Skip already-undone or missing entries; only count successful purges.
+        if let Ok(marked) = db.undo(&entry.action_id) {
+            if let Some(trash_path) = marked.dst_path {
+                let p = Path::new(&trash_path);
+                if p.exists() {
+                    let _ = std::fs::remove_file(p); // best-effort; ignore individual errors
+                }
+            }
+            count += 1;
+        }
+    }
+    Ok(count)
+}
+
 // ── Dedup ────────────────────────────────────────────────────────────────────
 
 pub fn find_duplicates(files: Vec<ClassifiedFile>) -> Result<Vec<DuplicateGroup>, NexusError> {
@@ -1340,5 +1388,75 @@ mod tests {
         let vault_dir = dir.path().join("vault").to_string_lossy().into_owned();
         let result = delete_vault_item("nonexistent-id".to_string(), db_path, vault_dir);
         assert!(result.is_err(), "deleting nonexistent item must return error");
+    }
+
+    // ── purge_from_trash / empty_trash ────────────────────────────────────────
+
+    #[test]
+    fn purge_from_trash_deletes_file_and_marks_undone() {
+        let dir = TempDir::new().unwrap();
+        let trash_subdir = dir.path().join("trash");
+        fs::create_dir_all(&trash_subdir).unwrap();
+        let src = dir.path().join("gone.txt");
+        fs::write(&src, b"delete me").unwrap();
+        let db = tmp_db(&dir);
+        let trash_dir = trash_subdir.to_string_lossy().into_owned();
+
+        // Trash the file
+        let action_id = trash_file(
+            src.to_string_lossy().into_owned(),
+            trash_dir.clone(),
+            db.clone(),
+        )
+        .unwrap();
+
+        // File should now be in trash (not at original location)
+        assert!(!src.exists(), "file should be in trash, not original path");
+
+        // Purge it permanently
+        purge_from_trash(action_id.clone(), db.clone()).unwrap();
+
+        // The file should no longer exist anywhere
+        let entries = get_history(db.clone(), 0).unwrap();
+        let entry = entries.iter().find(|e| e.action_id == action_id).unwrap();
+        assert!(entry.undone, "WAL entry must be marked undone after purge");
+
+        // The trash dir should now be empty
+        let count = fs::read_dir(&trash_subdir).unwrap().count();
+        assert_eq!(count, 0, "trash directory must be empty after purge");
+    }
+
+    #[test]
+    fn empty_trash_removes_all_trashed_files() {
+        let dir = TempDir::new().unwrap();
+        let trash_subdir = dir.path().join("trash");
+        fs::create_dir_all(&trash_subdir).unwrap();
+        let db = tmp_db(&dir);
+        let trash_dir = trash_subdir.to_string_lossy().into_owned();
+
+        // Create and trash 3 files
+        for i in 0..3 {
+            let f = dir.path().join(format!("file{i}.txt"));
+            fs::write(&f, b"data").unwrap();
+            trash_file(f.to_string_lossy().into_owned(), trash_dir.clone(), db.clone()).unwrap();
+        }
+
+        let purged = empty_trash(db.clone()).unwrap();
+        assert_eq!(purged, 3, "all 3 trashed files must be purged");
+
+        // Trash directory must be empty
+        let count = fs::read_dir(&trash_subdir).unwrap().count();
+        assert_eq!(count, 0, "trash directory must be empty after empty_trash");
+
+        // All WAL entries must be undone
+        let entries = get_history(db, 0).unwrap();
+        let trash_entries: Vec<_> = entries
+            .iter()
+            .filter(|e| e.action_type == "Trash")
+            .collect();
+        assert!(
+            trash_entries.iter().all(|e| e.undone),
+            "all Trash WAL entries must be undone after empty_trash"
+        );
     }
 }

@@ -43,7 +43,12 @@ pub struct MobileClipEngine {
 }
 
 /// CLIP normalisation constants for MobileCLIP-S0.
+/// These are the canonical values from the CLIP paper/OpenAI implementation.
+/// The extra decimal digits are intentional — they are truncated to the nearest
+/// f32 at compile time, and rounding here would introduce silent bias.
+#[allow(clippy::excessive_precision)]
 const CLIP_MEAN: [f32; 3] = [0.48145466, 0.4578275, 0.40821073];
+#[allow(clippy::excessive_precision)]
 const CLIP_STD: [f32; 3] = [0.26862954, 0.26130258, 0.27577711];
 
 /// MobileCLIP-S0 output dimensionality.

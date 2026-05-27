@@ -777,6 +777,10 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
 // A JNA Library to expose the extern-C FFI definitions.
 // This is an implementation detail which will be called internally by the public API.
 
@@ -808,6 +812,8 @@ internal interface UniffiLib : Library {
     ): Int
     fun uniffi_nexus_core_fn_func_embed_image_file(`path`: RustBuffer.ByValue,`modelPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nexus_core_fn_func_empty_trash(`dbPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Int
     fun uniffi_nexus_core_fn_func_export_knowledge_graph_json(`kgDbPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nexus_core_fn_func_extract_knowledge_graph(`files`: RustBuffer.ByValue,`kgDbPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -838,6 +844,8 @@ internal interface UniffiLib : Library {
     ): RustBuffer.ByValue
     fun uniffi_nexus_core_fn_func_ocr_file(`path`: RustBuffer.ByValue,`modelDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
+    fun uniffi_nexus_core_fn_func_purge_from_trash(`actionId`: RustBuffer.ByValue,`dbPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    ): Unit
     fun uniffi_nexus_core_fn_func_record_approval_outcome(`actionId`: RustBuffer.ByValue,`approved`: Byte,`dbPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): Unit
     fun uniffi_nexus_core_fn_func_rename_file(`path`: RustBuffer.ByValue,`newName`: RustBuffer.ByValue,`dbPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -986,6 +994,8 @@ internal interface UniffiLib : Library {
     ): Short
     fun uniffi_nexus_core_checksum_func_embed_image_file(
     ): Short
+    fun uniffi_nexus_core_checksum_func_empty_trash(
+    ): Short
     fun uniffi_nexus_core_checksum_func_export_knowledge_graph_json(
     ): Short
     fun uniffi_nexus_core_checksum_func_extract_knowledge_graph(
@@ -1015,6 +1025,8 @@ internal interface UniffiLib : Library {
     fun uniffi_nexus_core_checksum_func_move_file(
     ): Short
     fun uniffi_nexus_core_checksum_func_ocr_file(
+    ): Short
+    fun uniffi_nexus_core_checksum_func_purge_from_trash(
     ): Short
     fun uniffi_nexus_core_checksum_func_record_approval_outcome(
     ): Short
@@ -1077,6 +1089,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
     if (lib.uniffi_nexus_core_checksum_func_embed_image_file() != 53401.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_nexus_core_checksum_func_empty_trash() != 45024.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_nexus_core_checksum_func_export_knowledge_graph_json() != 59790.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1120,6 +1135,9 @@ private fun uniffiCheckApiChecksums(lib: UniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nexus_core_checksum_func_ocr_file() != 35455.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_nexus_core_checksum_func_purge_from_trash() != 34862.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nexus_core_checksum_func_record_approval_outcome() != 39624.toShort()) {
@@ -2667,6 +2685,20 @@ public object FfiConverterSequenceTypeVaultItem: FfiConverterRustBuffer<List<Vau
     )
     }
     
+
+        /**
+         * Permanently delete ALL files currently in Trash.
+         * Returns the count of items purged.
+         */
+    @Throws(NexusException::class) fun `emptyTrash`(`dbPath`: kotlin.String): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    uniffiRustCallWithError(NexusException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nexus_core_fn_func_empty_trash(
+        FfiConverterString.lower(`dbPath`),_status)
+}
+    )
+    }
+    
  fun `exportKnowledgeGraphJson`(`kgDbPath`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
@@ -2824,6 +2856,19 @@ public object FfiConverterSequenceTypeVaultItem: FfiConverterRustBuffer<List<Vau
 }
     )
     }
+    
+
+        /**
+         * Permanently delete a single trashed file.
+         * Marks the WAL entry undone WITHOUT restoring — the file is deleted from disk.
+         */
+    @Throws(NexusException::class) fun `purgeFromTrash`(`actionId`: kotlin.String, `dbPath`: kotlin.String)
+        = 
+    uniffiRustCallWithError(NexusException) { _status ->
+    UniffiLib.INSTANCE.uniffi_nexus_core_fn_func_purge_from_trash(
+        FfiConverterString.lower(`actionId`),FfiConverterString.lower(`dbPath`),_status)
+}
+    
     
 
     @Throws(NexusException::class) fun `recordApprovalOutcome`(`actionId`: kotlin.String, `approved`: kotlin.Boolean, `dbPath`: kotlin.String)

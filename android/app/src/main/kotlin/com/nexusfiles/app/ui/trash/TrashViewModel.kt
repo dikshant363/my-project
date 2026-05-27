@@ -78,6 +78,34 @@ class TrashViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Permanently delete a single item from Trash.
+     * The file is removed from disk; this cannot be undone.
+     */
+    fun permanentlyDelete(actionId: String) {
+        viewModelScope.launch {
+            repository.purgeFromTrash(actionId)
+                .onSuccess { refresh() }
+                .onFailure { e ->
+                    _uiState.value = TrashUiState.Error("Delete failed: ${e.message}")
+                }
+        }
+    }
+
+    /**
+     * Permanently delete ALL items currently in Trash.
+     * Each file is removed from disk; this cannot be undone.
+     */
+    fun emptyTrash() {
+        viewModelScope.launch {
+            repository.emptyTrash()
+                .onSuccess { refresh() }
+                .onFailure { e ->
+                    _uiState.value = TrashUiState.Error("Empty Trash failed: ${e.message}")
+                }
+        }
+    }
+
     // ── Filtering / sorting ────────────────────────────────────────────────────
 
     private fun applyFilter() {

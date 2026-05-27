@@ -412,4 +412,28 @@ class NexusCoreRepository @Inject constructor(
                     .filter { it.actionType == "Trash" && !it.undone }
             }
         }
+
+    /**
+     * Permanently delete a single file from Trash.
+     *
+     * Unlike [undoAction] (which RESTORES the file), this deletes the file from
+     * the trash directory and marks the WAL entry as handled. Irreversible.
+     */
+    suspend fun purgeFromTrash(actionId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.purgeFromTrash(actionId, dbPath)
+            }
+        }
+
+    /**
+     * Permanently delete ALL files currently in Trash.
+     * Returns the number of items deleted.
+     */
+    suspend fun emptyTrash(): Result<UInt> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                uniffi.nexus_core.emptyTrash(dbPath)
+            }
+        }
 }

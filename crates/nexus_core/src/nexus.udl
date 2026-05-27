@@ -178,6 +178,18 @@ namespace nexus_core {
     /// Delete temp plaintext files left behind by previous unseal calls.
     [Throws=NexusError]
     void cleanup_vault_tmp(string vault_tmp_dir);
+
+    // ── Phase 4a: Trash management ───────────────────────────────────────────────
+
+    /// Permanently delete a single trashed file.
+    /// Marks the WAL entry undone WITHOUT restoring — the file is deleted from disk.
+    [Throws=NexusError]
+    void purge_from_trash(string action_id, string db_path);
+
+    /// Permanently delete ALL files currently in Trash.
+    /// Returns the count of items purged.
+    [Throws=NexusError]
+    u32 empty_trash(string db_path);
 };
 
 [Error]
