@@ -86,9 +86,10 @@ impl OcrEngine for PaddleOcrEngine {
         for (i, pixel) in img.pixels().enumerate() {
             let y = i / 320;
             let x = i % 320;
-            tensor_data[y * 320 + x]                    = pixel[0] as f32 / 255.0; // R ch0
-            tensor_data[CHANNEL_STRIDE + y * 320 + x]   = pixel[1] as f32 / 255.0; // G ch1
-            tensor_data[2 * CHANNEL_STRIDE + y * 320 + x] = pixel[2] as f32 / 255.0; // B ch2
+            tensor_data[y * 320 + x] = pixel[0] as f32 / 255.0; // R ch0
+            tensor_data[CHANNEL_STRIDE + y * 320 + x] = pixel[1] as f32 / 255.0; // G ch1
+            tensor_data[2 * CHANNEL_STRIDE + y * 320 + x] = pixel[2] as f32 / 255.0;
+            // B ch2
         }
 
         let array = Array4::from_shape_vec((1usize, 3usize, 48usize, 320usize), tensor_data)

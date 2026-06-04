@@ -2,7 +2,7 @@ package com.nexusfiles.app.ui.scan
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateIntAsState
+import com.nexusfiles.app.ui.common.AnimatedCounter
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -13,11 +13,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -51,8 +57,10 @@ private val confettiColors = listOf(
 
 private const val CONFETTI_COUNT = 30
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanScreen(
+    onBack: () -> Unit = {},
     onSuggestionsReady: () -> Unit = {},
     viewModel: ScanViewModel = hiltViewModel(),
 ) {
@@ -63,7 +71,21 @@ fun ScanScreen(
         viewModel.startScan()
     }
 
-    Scaffold { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Scanning") },
+                navigationIcon = {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.semantics { contentDescription = "Go back" },
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    }
+                },
+            )
+        },
+    ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -114,12 +136,6 @@ private fun DoneContent(count: Int, onReviewClick: () -> Unit) {
         }
     }
 
-    val animatedCount by animateIntAsState(
-        targetValue = count,
-        animationSpec = tween(durationMillis = 1200),
-        label = "file count animation",
-    )
-
     // Confetti particles: each has a fixed random seed so positions are stable.
     val particles = remember {
         List(CONFETTI_COUNT) { i ->
@@ -167,8 +183,8 @@ private fun DoneContent(count: Int, onReviewClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text(
-                text = "$animatedCount",
+            AnimatedCounter(
+                value = count,
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.primary,
             )

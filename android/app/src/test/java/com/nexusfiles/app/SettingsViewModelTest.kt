@@ -1,5 +1,6 @@
 package com.nexusfiles.app
 
+import com.nexusfiles.app.data.StoragePermissionHelper
 import com.nexusfiles.app.data.UserPreferences
 import com.nexusfiles.app.data.UserPreferencesRepository
 import com.nexusfiles.app.ui.settings.SettingsViewModel
@@ -32,7 +33,10 @@ class SettingsViewModelTest {
         Dispatchers.setMain(testDispatcher)
         prefsRepository = mockk()
         every { prefsRepository.userPreferences } returns flowOf(UserPreferences())
-        viewModel = SettingsViewModel(prefsRepository)
+        val storageHelper: StoragePermissionHelper = mockk()
+        every { storageHelper.hasFullFileAccess() } returns true
+        every { storageHelper.storageRoot() } returns "/sdcard"
+        viewModel = SettingsViewModel(prefsRepository, storageHelper)
     }
 
     @After fun tearDown() { Dispatchers.resetMain() }

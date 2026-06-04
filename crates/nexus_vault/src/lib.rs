@@ -68,8 +68,7 @@ impl VaultDb {
             rusqlite::Connection::open_in_memory()
                 .map_err(|e| NexusError::VaultDbError(e.to_string()))?
         } else {
-            rusqlite::Connection::open(path)
-                .map_err(|e| NexusError::VaultDbError(e.to_string()))?
+            rusqlite::Connection::open(path).map_err(|e| NexusError::VaultDbError(e.to_string()))?
         };
 
         conn.execute_batch(
@@ -123,7 +122,11 @@ fn aes_encrypt(dek: &[u8; 32], plaintext: &[u8]) -> Result<(Vec<u8>, Vec<u8>), N
 }
 
 /// Decrypt `ciphertext` with AES-256-GCM + `nonce_bytes`.
-fn aes_decrypt(dek: &[u8; 32], ciphertext: &[u8], nonce_bytes: &[u8]) -> Result<Vec<u8>, NexusError> {
+fn aes_decrypt(
+    dek: &[u8; 32],
+    ciphertext: &[u8],
+    nonce_bytes: &[u8],
+) -> Result<Vec<u8>, NexusError> {
     let cipher =
         Aes256Gcm::new_from_slice(dek).map_err(|e| NexusError::VaultCryptoFailed(e.to_string()))?;
     let nonce = Nonce::from_slice(nonce_bytes);
@@ -257,7 +260,13 @@ pub fn unseal_file(
     let db = VaultDb::open(db_path)?;
 
     // Look up item
-    let (enc_path_bytes, path_nonce, blob_path, nonce, salt): (Vec<u8>, Vec<u8>, String, Vec<u8>, Vec<u8>) = db
+    let (enc_path_bytes, path_nonce, blob_path, nonce, salt): (
+        Vec<u8>,
+        Vec<u8>,
+        String,
+        Vec<u8>,
+        Vec<u8>,
+    ) = db
         .conn
         .query_row(
             "SELECT original_path_enc, path_nonce, blob_path, nonce, salt
@@ -274,7 +283,9 @@ pub fn unseal_file(
             },
         )
         .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => NexusError::VaultItemNotFound(item_id.to_string()),
+            rusqlite::Error::QueryReturnedNoRows => {
+                NexusError::VaultItemNotFound(item_id.to_string())
+            }
             other => NexusError::VaultDbError(other.to_string()),
         })?;
 
@@ -290,8 +301,9 @@ pub fn unseal_file(
     let path_bytes = aes_decrypt(&dek, &enc_path_bytes, &path_nonce)?;
     dek.zeroize(); // decision #29
 
-    let original_path = String::from_utf8(path_bytes)
-        .map_err(|_| NexusError::VaultCryptoFailed("path decryption produced invalid UTF-8".to_string()))?;
+    let original_path = String::from_utf8(path_bytes).map_err(|_| {
+        NexusError::VaultCryptoFailed("path decryption produced invalid UTF-8".to_string())
+    })?;
 
     let filename = PathBuf::from(&original_path)
         .file_name()
@@ -359,7 +371,9 @@ pub fn delete_vault_item(item_id: &str, db_path: &Path) -> Result<(), NexusError
             |row| row.get(0),
         )
         .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => NexusError::VaultItemNotFound(item_id.to_string()),
+            rusqlite::Error::QueryReturnedNoRows => {
+                NexusError::VaultItemNotFound(item_id.to_string())
+            }
             other => NexusError::VaultDbError(other.to_string()),
         })?;
 
@@ -473,7 +487,10 @@ mod tests {
         let mut pass = b"passphrase".to_vec();
         seal_file(&file, &mut pass, &vault_dir, &db_path, in_memory_history()).unwrap();
 
-        assert!(!file.exists(), "sealed file must be removed from its original location");
+        assert!(
+            !file.exists(),
+            "sealed file must be removed from its original location"
+        );
     }
 
     // 5. delete_vault_item removes item from DB and blob from disk
@@ -560,10 +577,7 @@ mod tests {
 
         cleanup_vault_tmp(&tmp_dir);
 
-        let remaining: Vec<_> = std::fs::read_dir(&tmp_dir)
-            .unwrap()
-            .flatten()
-            .collect();
+        let remaining: Vec<_> = std::fs::read_dir(&tmp_dir).unwrap().flatten().collect();
         assert!(remaining.is_empty(), "cleanup must remove all temp files");
     }
 }

@@ -2,6 +2,8 @@ package com.nexusfiles.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.nexusfiles.app.data.ScanScope
+import com.nexusfiles.app.data.StoragePermissionHelper
 import com.nexusfiles.app.data.THEME_DARK
 import com.nexusfiles.app.data.THEME_LIGHT
 import com.nexusfiles.app.data.THEME_SYSTEM
@@ -20,7 +22,13 @@ enum class ThemeSetting { Light, System, Dark }
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val prefsRepo: UserPreferencesRepository,
+    val storagePermissionHelper: StoragePermissionHelper,
 ) : ViewModel() {
+
+    fun hasFullFileAccess(): Boolean = storagePermissionHelper.hasFullFileAccess()
+
+    fun fullFileAccessIntent(context: android.content.Context) =
+        storagePermissionHelper.fullFileAccessIntent(context)
 
     val preferences: StateFlow<UserPreferences> = prefsRepo.userPreferences
         .stateIn(
@@ -53,6 +61,13 @@ class SettingsViewModel @Inject constructor(
     fun setKgBuildingPaused(paused: Boolean) {
         viewModelScope.launch {
             prefsRepo.setKgBuildingPaused(paused)
+        }
+    }
+
+    /** Persist an updated [ScanScope]. Takes effect on the next Suggestions load. */
+    fun setScanScope(scope: ScanScope) {
+        viewModelScope.launch {
+            prefsRepo.setScanScope(scope)
         }
     }
 

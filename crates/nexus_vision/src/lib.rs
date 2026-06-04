@@ -255,6 +255,9 @@ mod tests {
         let norm = raw.iter().map(|x| x * x).sum::<f32>().sqrt().max(1e-12);
         let normalised: Vec<f32> = raw.iter().map(|x| x / norm).collect();
         let length: f32 = normalised.iter().map(|x| x * x).sum::<f32>().sqrt();
-        assert!((length - 1.0).abs() < 1e-6, "normalised vector must have unit length");
+        assert!(
+            (length - 1.0).abs() < 1e-6,
+            "normalised vector must have unit length"
+        );
     }
 }

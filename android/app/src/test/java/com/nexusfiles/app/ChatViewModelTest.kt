@@ -35,7 +35,7 @@ class ChatViewModelTest {
         Dispatchers.setMain(testDispatcher)
         repository = mockk()
         modelRepository = mockk()
-        holder = ScanResultHolder()
+        holder = fakeScanResultHolder()
     }
 
     @After fun tearDown() { Dispatchers.resetMain() }

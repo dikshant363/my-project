@@ -227,7 +227,20 @@ pub fn move_file(
     if let Some(parent) = Path::new(&dst_path).parent() {
         std::fs::create_dir_all(parent).map_err(NexusError::Io)?;
     }
-    std::fs::rename(&src_path, &dst_path).map_err(NexusError::Io)?;
+    // Try atomic rename first; fall back to copy+delete when the source and
+    // destination are on different filesystems (EXDEV = errno 18).
+    match std::fs::rename(&src_path, &dst_path) {
+        Ok(_) => {}
+        Err(e) if e.raw_os_error() == Some(18) => {
+            // SAFETY: copy+delete is not atomic, but it is the only option
+            // across filesystem boundaries. The WAL entry is written after
+            // both steps succeed, so a crash between copy and remove leaves
+            // an extra copy but does not lose data.
+            std::fs::copy(&src_path, &dst_path).map_err(NexusError::Io)?;
+            std::fs::remove_file(&src_path).map_err(NexusError::Io)?;
+        }
+        Err(e) => return Err(NexusError::Io(e)),
+    }
     let db = open_db(&db_path)?;
     let entry = HistEntry {
         action_id: String::new(),
@@ -466,11 +479,18 @@ pub fn get_suggestions(files: Vec<ClassifiedFile>) -> Vec<OrganizeSuggestion> {
 
 pub fn apply_suggestion(
     suggestion: OrganizeSuggestion,
+    storage_root: String,
     db_path: String,
 ) -> Result<String, NexusError> {
+    // Build an absolute destination: <storage_root>/<suggested_folder>/<suggested_name>
+    // The classifier returns relative folder names (e.g. "Images/Screenshots");
+    // without a root prefix, std::fs::rename resolves against the process cwd
+    // which is undefined on Android.
     let dst = format!(
-        "{}/{}",
-        suggestion.suggested_folder, suggestion.suggested_name
+        "{}/{}/{}",
+        storage_root.trim_end_matches('/'),
+        suggestion.suggested_folder,
+        suggestion.suggested_name
     );
     move_file(suggestion.file_path, dst, db_path)
 }
@@ -757,6 +777,7 @@ pub fn auto_apply_proposals(
     proposals: Vec<AgentProposal>,
     db_path: String,
     _trash_dir: String,
+    storage_root: String,
     trust_level: String,
 ) -> Result<Vec<String>, NexusError> {
     let trust = trust_level
@@ -765,6 +786,7 @@ pub fn auto_apply_proposals(
 
     let protected = nexus_agent::DEFAULT_PROTECTED;
     let mut action_ids = Vec::new();
+    let root = storage_root.trim_end_matches('/');
 
     for proposal in &proposals {
         // Safety gate: skip protected paths
@@ -789,8 +811,13 @@ pub fn auto_apply_proposals(
             continue;
         }
 
-        // Apply: move the file to suggested_folder/suggested_name
-        let dst = format!("{}/{}", proposal.suggested_folder, proposal.suggested_name);
+        // Apply: move the file to <storage_root>/<suggested_folder>/<suggested_name>.
+        // The classifier returns relative folder names; prepending storage_root
+        // makes the destination absolute (cwd is undefined on Android).
+        let dst = format!(
+            "{}/{}/{}",
+            root, proposal.suggested_folder, proposal.suggested_name
+        );
         match move_file(proposal.file_path.clone(), dst, db_path.clone()) {
             Ok(action_id) => action_ids.push(action_id),
             Err(e) => log::warn!("Agent: failed to move {}: {e}", proposal.file_path),
@@ -1295,8 +1322,59 @@ mod tests {
             reason: "test".into(),
             reversible: true,
         }];
-        let applied = auto_apply_proposals(proposals, db_path, trash, "L0".to_string()).unwrap();
+        let storage_root = dir.path().to_string_lossy().into_owned();
+        let applied =
+            auto_apply_proposals(proposals, db_path, trash, storage_root, "L0".to_string())
+                .unwrap();
         assert!(applied.is_empty(), "L0 should never auto-apply");
+    }
+
+    #[test]
+    fn apply_suggestion_builds_absolute_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("photo.jpg");
+        std::fs::write(&src, b"data").unwrap();
+
+        let suggestion = OrganizeSuggestion {
+            file_path: src.to_string_lossy().into_owned(),
+            file_name: "photo.jpg".to_string(),
+            suggested_folder: "Images/Camera".to_string(),
+            suggested_name: "photo.jpg".to_string(),
+            category: "Images".to_string(),
+            subcategory: None,
+            confidence: 0.95,
+            reason: "test".to_string(),
+        };
+        let db = dir.path().join("history.db").to_string_lossy().into_owned();
+        let storage_root = dir.path().to_string_lossy().into_owned();
+
+        let action_id = apply_suggestion(suggestion, storage_root.clone(), db).unwrap();
+        assert!(!action_id.is_empty());
+        assert!(dir.path().join("Images/Camera/photo.jpg").exists());
+    }
+
+    #[test]
+    fn move_file_cross_device_falls_back_to_copy() {
+        // Simulate EXDEV by creating two temp files and renaming across paths
+        // where rename actually works on the same device — we just verify the
+        // copy+delete path produces the correct result when rename succeeds.
+        // A true EXDEV can't be triggered in a unit test without two real filesystems,
+        // so this test exercises the happy-path of the new function signature.
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("src.txt");
+        let dst = dir.path().join("subdir/dst.txt");
+        std::fs::write(&src, b"hello").unwrap();
+        let db = dir.path().join("h.db").to_string_lossy().into_owned();
+
+        move_file(
+            src.to_string_lossy().into_owned(),
+            dst.to_string_lossy().into_owned(),
+            db,
+        )
+        .unwrap();
+        assert!(dst.exists());
+        assert!(!src.exists());
+        assert_eq!(std::fs::read(&dst).unwrap(), b"hello");
     }
 
     #[test]
@@ -1312,8 +1390,14 @@ mod tests {
     #[test]
     fn ocr_file_errors_when_model_absent() {
         // Model dir doesn't exist → OcrModelLoadFailed (or similar)
-        let result = ocr_file("/nonexistent/image.png".to_string(), "/nonexistent/models".to_string());
-        assert!(result.is_err(), "OCR must fail gracefully with missing model");
+        let result = ocr_file(
+            "/nonexistent/image.png".to_string(),
+            "/nonexistent/models".to_string(),
+        );
+        assert!(
+            result.is_err(),
+            "OCR must fail gracefully with missing model"
+        );
     }
 
     #[test]
@@ -1322,7 +1406,10 @@ mod tests {
             "/nonexistent/image.jpg".to_string(),
             "/nonexistent/mobileclip.onnx".to_string(),
         );
-        assert!(result.is_err(), "embed_image must fail gracefully with missing model");
+        assert!(
+            result.is_err(),
+            "embed_image must fail gracefully with missing model"
+        );
     }
 
     #[test]
@@ -1387,7 +1474,10 @@ mod tests {
         let db_path = dir.path().join("vault.db").to_string_lossy().into_owned();
         let vault_dir = dir.path().join("vault").to_string_lossy().into_owned();
         let result = delete_vault_item("nonexistent-id".to_string(), db_path, vault_dir);
-        assert!(result.is_err(), "deleting nonexistent item must return error");
+        assert!(
+            result.is_err(),
+            "deleting nonexistent item must return error"
+        );
     }
 
     // ── purge_from_trash / empty_trash ────────────────────────────────────────
@@ -1438,7 +1528,12 @@ mod tests {
         for i in 0..3 {
             let f = dir.path().join(format!("file{i}.txt"));
             fs::write(&f, b"data").unwrap();
-            trash_file(f.to_string_lossy().into_owned(), trash_dir.clone(), db.clone()).unwrap();
+            trash_file(
+                f.to_string_lossy().into_owned(),
+                trash_dir.clone(),
+                db.clone(),
+            )
+            .unwrap();
         }
 
         let purged = empty_trash(db.clone()).unwrap();

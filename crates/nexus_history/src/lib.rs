@@ -458,7 +458,10 @@ mod tests {
         let remaining = db.list(0, 10).unwrap();
         assert_eq!(remaining.len(), 1);
         assert_eq!(remaining[0].action_type, ActionType::VaultSeal);
-        assert_eq!(remaining[0].metadata.as_deref(), Some("vault-item-uuid-123"));
+        assert_eq!(
+            remaining[0].metadata.as_deref(),
+            Some("vault-item-uuid-123")
+        );
     }
 
     // 11 (bonus) --------------------------------------------------------------

@@ -41,7 +41,7 @@ namespace nexus_core {
 
     // ── Apply a suggestion (move + WAL) ───────────────────────
     [Throws=NexusError]
-    string apply_suggestion(OrganizeSuggestion suggestion, string db_path);
+    string apply_suggestion(OrganizeSuggestion suggestion, string storage_root, string db_path);
 
     // ── New Phase 2 namespace functions ───────────────────────────────────────
 
@@ -109,6 +109,7 @@ namespace nexus_core {
         sequence<AgentProposal> proposals,
         string db_path,
         string trash_dir,
+        string storage_root,
         string trust_level
     );
 

@@ -3,31 +3,30 @@ package com.nexusfiles.app.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
-    primary = NexusIndigo,
-    secondary = NexusCyan,
-    tertiary = NexusCyanDark,
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = NexusIndigo,
-    secondary = NexusCyan,
-    tertiary = NexusCyanDark,
-)
-
+/**
+ * Nexus Files theme.
+ *
+ * Composes the curated Nexus palette ([DarkColorScheme] / [LightColorScheme]),
+ * type system ([Typography]), shape system ([Shapes]), and design tokens
+ * ([LocalSpacing], [LocalElevation], [LocalMotion]) into a single
+ * [MaterialTheme] wrapper that every screen sits inside.
+ *
+ * `dynamicColor` defaults to **false** so the brand palette stays consistent
+ * across users. Wallpaper-derived dynamic color on Android 12+ is opt-in only
+ * (a future Settings toggle may surface it). Rationale: in a file organizer
+ * users build trust with consistent visual cues across sessions; wallpaper
+ * tinting reduces that consistency.
+ */
 @Composable
 fun NexusFilesTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color uses the system wallpaper palette on Android 12+ (S / API 31).
-    // Falls back to the static Nexus Indigo palette on older devices.
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -36,11 +35,19 @@ fun NexusFilesTheme(
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
         darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        else      -> LightColorScheme
     }
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+
+    CompositionLocalProvider(
+        LocalSpacing   provides DefaultSpacing,
+        LocalElevation provides DefaultElevation,
+        LocalMotion    provides DefaultMotion,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography  = Typography,
+            shapes      = Shapes,
+            content     = content,
+        )
+    }
 }

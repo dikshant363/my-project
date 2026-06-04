@@ -46,8 +46,12 @@ class ChatViewModel @Inject constructor(
 
     fun sendMessage(text: String) {
         if (text.isBlank()) return
+        // Guard against concurrent sends: ignore new messages while the LLM is
+        // still processing the previous one (prevents history corruption).
+        val conversationState = _uiState.value as? ChatUiState.Conversation
+        if (conversationState?.isThinking == true) return
         val userMsg = ChatUiMessage(role = "user", content = text)
-        val current = (_uiState.value as? ChatUiState.Conversation)?.messages ?: emptyList()
+        val current = conversationState?.messages ?: emptyList()
 
         _uiState.value = ChatUiState.Conversation(
             messages = current + userMsg + ChatUiMessage(role = "assistant", content = "", isThinking = true),

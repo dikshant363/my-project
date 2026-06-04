@@ -1,5 +1,9 @@
 package com.nexusfiles.app.ui.vault
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,16 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -44,7 +49,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -52,6 +57,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.nexusfiles.app.ui.common.CardTone
+import com.nexusfiles.app.ui.common.EmptyState
+import com.nexusfiles.app.ui.common.NexusCard
+import com.nexusfiles.app.ui.theme.ConfidenceHigh
+import com.nexusfiles.app.ui.theme.ConfidenceMedium
+import com.nexusfiles.app.ui.theme.NexusIndigo
+import com.nexusfiles.app.ui.theme.Spacing
+import com.nexusfiles.app.ui.theme.motionGentle
 
 /**
  * Vault screen — shows opaque locked tiles (not blurred thumbnails — decision #9)
@@ -122,45 +135,46 @@ fun VaultScreen(
             // Status banner (decision #10) — always visible below TopAppBar
             VaultStatusBanner(uiState = uiState)
 
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                when (val state = uiState) {
-                    is VaultUiState.Loading -> CircularProgressIndicator(
-                        modifier = Modifier.semantics { contentDescription = "Loading vault" }
-                    )
-
-                    is VaultUiState.Locked -> UnlockPanel(
-                        onUnlock = { passphrase ->
-                            viewModel.unlock(passphrase.toByteArray())
-                        }
-                    )
-
-                    is VaultUiState.Unlocked -> {
-                        if (state.items.isEmpty()) {
-                            EmptyVaultMessage()
-                        } else {
-                            VaultItemList(
-                                items = state.items,
-                                onDelete = { id -> viewModel.deleteItem(id) },
-                            )
-                        }
-                    }
-
-                    is VaultUiState.Error -> Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(
-                            text = state.message,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodyMedium,
+            // Crossfade between Locked / Unlocked / Loading / Error so the
+            // lock-to-unlock transition feels intentional rather than abrupt.
+            val crossfadeSpec = motionGentle<Float>()
+            AnimatedContent(
+                targetState    = uiState,
+                transitionSpec = { fadeIn(crossfadeSpec) togetherWith fadeOut(crossfadeSpec) },
+                label          = "vaultState",
+                contentKey     = { it::class },
+                modifier       = Modifier.fillMaxSize(),
+            ) { state ->
+                Box(
+                    modifier         = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when (state) {
+                        is VaultUiState.Loading -> CircularProgressIndicator(
+                            modifier = Modifier.semantics { contentDescription = "Loading vault" }
                         )
-                        Spacer(Modifier.height(12.dp))
-                        FilledTonalButton(onClick = { viewModel.lock() }) {
-                            Text("Try again")
+
+                        is VaultUiState.Locked -> UnlockPanel(
+                            onUnlock = { passphrase ->
+                                viewModel.unlock(passphrase.toByteArray())
+                            }
+                        )
+
+                        is VaultUiState.Unlocked -> {
+                            if (state.items.isEmpty()) {
+                                EmptyVaultMessage()
+                            } else {
+                                VaultItemList(
+                                    items    = state.items,
+                                    onDelete = { id -> viewModel.deleteItem(id) },
+                                )
+                            }
                         }
+
+                        is VaultUiState.Error -> VaultErrorState(
+                            message  = state.message,
+                            onRetry  = { viewModel.lock() },
+                        )
                     }
                 }
             }
@@ -185,9 +199,9 @@ private fun VaultStatusBanner(uiState: VaultUiState) {
         color = containerColor,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier              = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
+            verticalAlignment     = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
         ) {
             Icon(
                 imageVector = if (uiState is VaultUiState.Unlocked) Icons.Default.LockOpen else Icons.Default.Lock,
@@ -206,17 +220,17 @@ private fun UnlockPanel(onUnlock: (String) -> Unit) {
     var passphrase by remember { mutableStateOf("") }
 
     Column(
-        modifier = Modifier
+        modifier              = Modifier
             .fillMaxWidth()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(Spacing.xl),
+        horizontalAlignment   = Alignment.CenterHorizontally,
+        verticalArrangement   = Arrangement.spacedBy(Spacing.lg),
     ) {
         Icon(
-            imageVector = Icons.Default.Lock,
+            imageVector        = Icons.Default.Lock,
             contentDescription = null,
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.primary,
+            modifier           = Modifier.size(64.dp),
+            tint               = MaterialTheme.colorScheme.primary,
         )
         Text(
             text = "Enter passphrase to unlock",
@@ -252,28 +266,63 @@ private fun UnlockPanel(onUnlock: (String) -> Unit) {
 
 @Composable
 private fun EmptyVaultMessage() {
-    Column(
-        modifier = Modifier.padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Default.Lock,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.outline,
-        )
-        Text(
-            "No files in vault",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.outline,
-        )
-        Text(
-            "Long-press any file and choose \"Add to Vault\" to protect it.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.outline,
-        )
-    }
+    EmptyState(
+        title        = "No files in vault",
+        body         = "Long-press any file and choose \"Add to Vault\" to protect it.",
+        illustration = {
+            Box(
+                modifier         = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(NexusIndigo.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector        = Icons.Default.Lock,
+                    contentDescription = null,
+                    modifier           = Modifier.size(32.dp),
+                    tint               = NexusIndigo,
+                )
+            }
+        },
+    )
+}
+
+/**
+ * Vault Error state — replaces the inline column-of-text the screen used
+ * pre-E6 so that error UX shares the same illustrated-empty visual contract
+ * as Suggestions/Home/Trash.
+ */
+@Composable
+private fun VaultErrorState(message: String, onRetry: () -> Unit) {
+    EmptyState(
+        title        = "Vault error",
+        body         = message,
+        illustration = {
+            Box(
+                modifier         = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.error.copy(alpha = 0.15f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector        = Icons.Filled.Warning,
+                    contentDescription = null,
+                    modifier           = Modifier.size(32.dp),
+                    tint               = MaterialTheme.colorScheme.error,
+                )
+            }
+        },
+        action = {
+            FilledTonalButton(
+                onClick  = onRetry,
+                modifier = Modifier.semantics { contentDescription = "Retry unlock" },
+            ) {
+                Text("Try again")
+            }
+        },
+    )
 }
 
 // ── Item list ──────────────────────────────────────────────────────────────────
@@ -284,9 +333,9 @@ private fun VaultItemList(
     onDelete: (String) -> Unit,
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier            = Modifier.fillMaxSize(),
+        contentPadding      = PaddingValues(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         items(items, key = { it.id }) { item ->
             VaultItemRow(item = item, onDelete = { onDelete(item.id) })
@@ -327,48 +376,46 @@ private fun VaultItemRow(
         )
     }
 
-    ElevatedCard(
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = "Vault item: ${item.originalName}" },
+    NexusCard(
+        tone     = CardTone.Compact,
+        modifier = Modifier.semantics { contentDescription = "Vault item: ${item.originalName}" },
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment     = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            // Opaque tile — no blurred thumbnail (decision #9)
+            // Opaque tile with indigo brand tint instead of plain surfaceVariant —
+            // signals the vault's security theme at-a-glance. Decision #9 (opaque,
+            // not blurred-thumbnail) is preserved; only the tint color changes.
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        shape = MaterialTheme.shapes.small,
-                    ),
+                modifier         = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(NexusIndigo.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.Lock,
+                    imageVector        = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(24.dp),
+                    tint               = NexusIndigo,
+                    modifier           = Modifier.size(20.dp),
                 )
             }
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = item.originalName.ifBlank { item.id.take(8) },
+                    text  = item.originalName.ifBlank { item.id.take(8) },
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
-                    text = "Sealed",
+                    text  = "Sealed",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
             IconButton(
-                onClick = { showDeleteDialog = true },
+                onClick  = { showDeleteDialog = true },
                 modifier = Modifier.semantics { contentDescription = "Delete vault item" },
             ) {
                 Icon(Icons.Default.Delete, contentDescription = null)
@@ -405,8 +452,8 @@ private fun EnrollmentDialog(
         else -> 0.0f
     }
     val strengthColor = when {
-        strength >= 1.0f -> Color(0xFF4CAF50) // green
-        strength >= 0.6f -> Color(0xFFFF9800) // amber
+        strength >= 1.0f -> ConfidenceHigh   // green — semantic confidence-high
+        strength >= 0.6f -> ConfidenceMedium // amber — semantic confidence-medium
         else             -> MaterialTheme.colorScheme.error
     }
 

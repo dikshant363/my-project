@@ -25,6 +25,7 @@ class NexusCoreRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val modelRepo: ModelRepository,
     private val scanResultHolder: ScanResultHolder,
+    private val storagePermissionHelper: StoragePermissionHelper,
 ) {
 
     companion object {
@@ -140,7 +141,11 @@ class NexusCoreRepository @Inject constructor(
     ): Result<String> =
         withContext(Dispatchers.IO) {
             runCatching {
-                uniffi.nexus_core.applySuggestion(suggestion, dbPath)
+                uniffi.nexus_core.applySuggestion(
+                    suggestion,
+                    storagePermissionHelper.storageRoot(),
+                    dbPath,
+                )
             }
         }
 
@@ -266,6 +271,7 @@ class NexusCoreRepository @Inject constructor(
                     proposals,
                     dbPath,
                     trashDir,
+                    storagePermissionHelper.storageRoot(),
                     trustLevelString(trustLevel),
                 )
             }

@@ -1,0 +1,742 @@
+{
+  "/Users/dikshantagarwal/Desktop/nexus-files/tooling/uniffi-bindgen/src/main.rs": {
+    "mtime": 1779367644.356285,
+    "ast_hash": "b1736e46e3195b6d5f35e3a2ee20a121",
+    "semantic_hash": "b1736e46e3195b6d5f35e3a2ee20a121"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/tooling/android-compat/posix_madvise.h": {
+    "mtime": 1779368870.731852,
+    "ast_hash": "12fcb59f8d0c75c9e004f97c1847a089",
+    "semantic_hash": "12fcb59f8d0c75c9e004f97c1847a089"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/tooling/uniffi/generate.sh": {
+    "mtime": 1779375445.4900963,
+    "ast_hash": "bbe06278729ec0d27492c9268bf2f76f",
+    "semantic_hash": "bbe06278729ec0d27492c9268bf2f76f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/tooling/fixtures/golden_classify.json": {
+    "mtime": 1779328195.355506,
+    "ast_hash": "4240775f2668e36b443481ef53f7112f",
+    "semantic_hash": "4240775f2668e36b443481ef53f7112f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_vecdb/src/lib.rs": {
+    "mtime": 1779346672.9442816,
+    "ast_hash": "da1e57ba7ffd919f02a75d2cef777be5",
+    "semantic_hash": "da1e57ba7ffd919f02a75d2cef777be5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_classifier/src/extension_map.rs": {
+    "mtime": 1779328716.4355993,
+    "ast_hash": "3f08544dc1ec02785b69d8e9f263e951",
+    "semantic_hash": "3f08544dc1ec02785b69d8e9f263e951"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_classifier/src/lib.rs": {
+    "mtime": 1779891138.645847,
+    "ast_hash": "503142744f947902dc7b483c2c34b53a",
+    "semantic_hash": "503142744f947902dc7b483c2c34b53a"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_classifier/src/name_cleaner.rs": {
+    "mtime": 1779328716.4413552,
+    "ast_hash": "94707124f2b01e32039d4e97d560aaee",
+    "semantic_hash": "94707124f2b01e32039d4e97d560aaee"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_classifier/src/folder_patterns.rs": {
+    "mtime": 1779328716.439537,
+    "ast_hash": "faed794773c3d4d8ca97155d00e57898",
+    "semantic_hash": "faed794773c3d4d8ca97155d00e57898"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_dedup/src/lib.rs": {
+    "mtime": 1779888364.9209194,
+    "ast_hash": "8dd0614a226a4bec3ec07a2fd6054d01",
+    "semantic_hash": "8dd0614a226a4bec3ec07a2fd6054d01"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_vision/src/lib.rs": {
+    "mtime": 1779888364.9376311,
+    "ast_hash": "63b5a69db9c719f9ca195c28bb1249d1",
+    "semantic_hash": "63b5a69db9c719f9ca195c28bb1249d1"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_vault/src/lib.rs": {
+    "mtime": 1779888364.9350493,
+    "ast_hash": "c77df5598864062b89ea1837574023db",
+    "semantic_hash": "c77df5598864062b89ea1837574023db"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_cli/src/main.rs": {
+    "mtime": 1779328757.3970087,
+    "ast_hash": "b4326ea479a433f3eecc549dbde6a494",
+    "semantic_hash": "b4326ea479a433f3eecc549dbde6a494"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_proto/src/types.rs": {
+    "mtime": 1779327949.1131384,
+    "ast_hash": "fa8afe0b3ac6d76dd9534501719a7ef3",
+    "semantic_hash": "fa8afe0b3ac6d76dd9534501719a7ef3"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_proto/src/error.rs": {
+    "mtime": 1779852186.397482,
+    "ast_hash": "a04f1f6a41934cc3f94d981564f54b4d",
+    "semantic_hash": "a04f1f6a41934cc3f94d981564f54b4d"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_proto/src/lib.rs": {
+    "mtime": 1779328716.4439,
+    "ast_hash": "c1c5394d65048269a02f0e7786fe505e",
+    "semantic_hash": "c1c5394d65048269a02f0e7786fe505e"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_proto/src/traits.rs": {
+    "mtime": 1779328716.4439726,
+    "ast_hash": "ec28c0c348dba08894da57bb35e3eef4",
+    "semantic_hash": "ec28c0c348dba08894da57bb35e3eef4"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_core/build.rs": {
+    "mtime": 1779328463.94572,
+    "ast_hash": "5a3150a81cbf653796e325e0ffa9c21b",
+    "semantic_hash": "5a3150a81cbf653796e325e0ffa9c21b"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_core/src/lib.rs": {
+    "mtime": 1779888364.9179,
+    "ast_hash": "be0807e7cb5303c90d0469e314095e84",
+    "semantic_hash": "be0807e7cb5303c90d0469e314095e84"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_ocr/src/lib.rs": {
+    "mtime": 1779888364.9301624,
+    "ast_hash": "1bbdf1469fc780eb2e9306db372f4caf",
+    "semantic_hash": "1bbdf1469fc780eb2e9306db372f4caf"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_kg/src/lib.rs": {
+    "mtime": 1779366222.9027448,
+    "ast_hash": "7da6ba27c04b4260169064437a3a5d95",
+    "semantic_hash": "7da6ba27c04b4260169064437a3a5d95"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_scanner/src/lib.rs": {
+    "mtime": 1779891670.9736924,
+    "ast_hash": "0cd8183aeb734b486efbe864aa85b35c",
+    "semantic_hash": "0cd8183aeb734b486efbe864aa85b35c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_embeddings/src/lib.rs": {
+    "mtime": 1779347337.30275,
+    "ast_hash": "9f0c2daae63db2e712aa8c66acb9e696",
+    "semantic_hash": "9f0c2daae63db2e712aa8c66acb9e696"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_scheduler/src/lib.rs": {
+    "mtime": 1779366082.9536324,
+    "ast_hash": "1ceead6ccf8595aa347760641de0bc12",
+    "semantic_hash": "1ceead6ccf8595aa347760641de0bc12"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_agent/src/lib.rs": {
+    "mtime": 1779366051.9165926,
+    "ast_hash": "c1a4d4ab593d5f319405b554bd648c3d",
+    "semantic_hash": "c1a4d4ab593d5f319405b554bd648c3d"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_history/src/lib.rs": {
+    "mtime": 1779888364.9241788,
+    "ast_hash": "90eb904e955f27b3d2e81e8a7890da48",
+    "semantic_hash": "90eb904e955f27b3d2e81e8a7890da48"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/crates/nexus_llm/src/lib.rs": {
+    "mtime": 1779370113.6376822,
+    "ast_hash": "865fa28dfd0bc38d975518ddad496ebc",
+    "semantic_hash": "865fa28dfd0bc38d975518ddad496ebc"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/settings.json": {
+    "mtime": 1780204891.7931159,
+    "ast_hash": "87f0d903477984d0587a02f8fe185263",
+    "semantic_hash": "87f0d903477984d0587a02f8fe185263"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/settings.local.json": {
+    "mtime": 1780226962.9092045,
+    "ast_hash": "124a5e31c3404592da48a19b3d4938e0",
+    "semantic_hash": "124a5e31c3404592da48a19b3d4938e0"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/models/manifest.json": {
+    "mtime": 1779370066.7687466,
+    "ast_hash": "3a2c0e075469024722ddf5fb3e81cfd8",
+    "semantic_hash": "3a2c0e075469024722ddf5fb3e81cfd8"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/gradlew": {
+    "mtime": 1779329355.6686053,
+    "ast_hash": "6462ff395d034d18635abc9904dfc109",
+    "semantic_hash": "6462ff395d034d18635abc9904dfc109"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/build.gradle.kts": {
+    "mtime": 1779345903.506691,
+    "ast_hash": "18920782f1be6df32e1a735948bda0d1",
+    "semantic_hash": "18920782f1be6df32e1a735948bda0d1"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/settings.gradle.kts": {
+    "mtime": 1779330152.7947857,
+    "ast_hash": "13d5b93a3b4553f975c7d7e08ef28a8d",
+    "semantic_hash": "13d5b93a3b4553f975c7d7e08ef28a8d"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/build.gradle.kts": {
+    "mtime": 1780203953.7899144,
+    "ast_hash": "9993db0e12c56172f0235465ea5c2883",
+    "semantic_hash": "9993db0e12c56172f0235465ea5c2883"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/OnboardingViewModelTest.kt": {
+    "mtime": 1779332834.5279987,
+    "ast_hash": "724209ba6cab3b1bc1c33d5fd2001e5c",
+    "semantic_hash": "724209ba6cab3b1bc1c33d5fd2001e5c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/HistoryViewModelTest.kt": {
+    "mtime": 1779344672.6690347,
+    "ast_hash": "ac3d37951a9ec12516c6d50d2a9fbd1f",
+    "semantic_hash": "ac3d37951a9ec12516c6d50d2a9fbd1f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/HomeViewModelTest.kt": {
+    "mtime": 1780113361.3803418,
+    "ast_hash": "b0db9f8e19faf9937fcd7351c64f802c",
+    "semantic_hash": "b0db9f8e19faf9937fcd7351c64f802c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/SettingsViewModelTest.kt": {
+    "mtime": 1779888917.3199363,
+    "ast_hash": "0fc265caa289a95c5ec4504293f783a4",
+    "semantic_hash": "0fc265caa289a95c5ec4504293f783a4"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/SuggestionsViewModelTest.kt": {
+    "mtime": 1780113041.1030037,
+    "ast_hash": "5b2fad4d96f672f5461059579b2381d0",
+    "semantic_hash": "5b2fad4d96f672f5461059579b2381d0"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/SearchViewModelTest.kt": {
+    "mtime": 1780113041.0979197,
+    "ast_hash": "6af1c0bfc8f41d8fb43760164dfebdfc",
+    "semantic_hash": "6af1c0bfc8f41d8fb43760164dfebdfc"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/ChatViewModelTest.kt": {
+    "mtime": 1780113041.1056142,
+    "ast_hash": "3620c29af977ffdd37230d21be15fb0d",
+    "semantic_hash": "3620c29af977ffdd37230d21be15fb0d"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/DuplicatesViewModelTest.kt": {
+    "mtime": 1780113041.100505,
+    "ast_hash": "5402de4738345244e6e850b692517e8d",
+    "semantic_hash": "5402de4738345244e6e850b692517e8d"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/KnowledgeGraphViewModelTest.kt": {
+    "mtime": 1779876130.2752378,
+    "ast_hash": "202b457b9d2f96517594946ee4657003",
+    "semantic_hash": "202b457b9d2f96517594946ee4657003"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/TestFactories.kt": {
+    "mtime": 1780113119.0443578,
+    "ast_hash": "7edee2f8201a2ce3acb736d9aa9a7d65",
+    "semantic_hash": "7edee2f8201a2ce3acb736d9aa9a7d65"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/ModelSetupViewModelTest.kt": {
+    "mtime": 1779347558.7363117,
+    "ast_hash": "dbb6e568fa19c631b30ab159c49965e7",
+    "semantic_hash": "dbb6e568fa19c631b30ab159c49965e7"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/data/ClassifiedFileDtoTest.kt": {
+    "mtime": 1780113068.4716184,
+    "ast_hash": "4754dcfc8428880ac674610c30114213",
+    "semantic_hash": "4754dcfc8428880ac674610c30114213"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/test/java/com/nexusfiles/app/data/ScanCacheRepositoryTest.kt": {
+    "mtime": 1780113169.4436226,
+    "ast_hash": "577824e2542aa3fd526be00ff7f68cdd",
+    "semantic_hash": "577824e2542aa3fd526be00ff7f68cdd"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/MainActivity.kt": {
+    "mtime": 1780204050.0436394,
+    "ast_hash": "a415b0365408fec9542d0227dda8a68a",
+    "semantic_hash": "a415b0365408fec9542d0227dda8a68a"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/NexusApplication.kt": {
+    "mtime": 1779856992.8448343,
+    "ast_hash": "796b7ce65dec4ce33f51a51debb52791",
+    "semantic_hash": "796b7ce65dec4ce33f51a51debb52791"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/settings/SettingsScreen.kt": {
+    "mtime": 1780204196.1514208,
+    "ast_hash": "d90cd7e81932150071be8cd265cb942d",
+    "semantic_hash": "d90cd7e81932150071be8cd265cb942d"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/settings/SettingsViewModel.kt": {
+    "mtime": 1779891311.6276205,
+    "ast_hash": "9bd2174a21447c9577192a1f55b5e9d6",
+    "semantic_hash": "9bd2174a21447c9577192a1f55b5e9d6"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/home/HomeViewModel.kt": {
+    "mtime": 1780113316.2737956,
+    "ast_hash": "50e839a5a759dd76fe4b396d2a18f1b6",
+    "semantic_hash": "50e839a5a759dd76fe4b396d2a18f1b6"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/home/HomeScreen.kt": {
+    "mtime": 1780204094.7278876,
+    "ast_hash": "bb92fd89865e512ee4e9d9f57d895050",
+    "semantic_hash": "bb92fd89865e512ee4e9d9f57d895050"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/chat/ChatScreen.kt": {
+    "mtime": 1779348240.0034697,
+    "ast_hash": "2ab6abeefba86812747fe87e0b2fcf86",
+    "semantic_hash": "2ab6abeefba86812747fe87e0b2fcf86"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/chat/ChatViewModel.kt": {
+    "mtime": 1779875812.9778888,
+    "ast_hash": "2884d90113b17fa74daf7e9228bc883f",
+    "semantic_hash": "2884d90113b17fa74daf7e9228bc883f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/navigation/NexusNavGraph.kt": {
+    "mtime": 1780113912.4165647,
+    "ast_hash": "275a79e7f9e7f2286d76f53a68392bcb",
+    "semantic_hash": "275a79e7f9e7f2286d76f53a68392bcb"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/navigation/BottomNavDestination.kt": {
+    "mtime": 1780113791.732264,
+    "ast_hash": "44b14074bc0e279ffb2cf4598584431e",
+    "semantic_hash": "44b14074bc0e279ffb2cf4598584431e"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/trash/TrashViewModel.kt": {
+    "mtime": 1779874358.8485284,
+    "ast_hash": "8cbf1c99d84fbe6f8f88227f18aac5a2",
+    "semantic_hash": "8cbf1c99d84fbe6f8f88227f18aac5a2"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/trash/TrashScreen.kt": {
+    "mtime": 1779875795.4450722,
+    "ast_hash": "39987d268cb8f6475ad5aaefc9e41a1b",
+    "semantic_hash": "39987d268cb8f6475ad5aaefc9e41a1b"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/scan/ScanViewModel.kt": {
+    "mtime": 1780113269.2799768,
+    "ast_hash": "21dd9a3c0fa3d26392d4c328671370d4",
+    "semantic_hash": "21dd9a3c0fa3d26392d4c328671370d4"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/scan/ScanScreen.kt": {
+    "mtime": 1779875786.9966362,
+    "ast_hash": "fe1ed379ab61e1dbfca9fc6a33075d3c",
+    "semantic_hash": "fe1ed379ab61e1dbfca9fc6a33075d3c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/search/SearchViewModel.kt": {
+    "mtime": 1779348188.4782233,
+    "ast_hash": "d71850d280cc76fc6b10686fbf87728e",
+    "semantic_hash": "d71850d280cc76fc6b10686fbf87728e"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/search/SearchScreen.kt": {
+    "mtime": 1779875909.4055977,
+    "ast_hash": "67feb2196aa3338f35cc72617633820c",
+    "semantic_hash": "67feb2196aa3338f35cc72617633820c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/common/FileCard.kt": {
+    "mtime": 1779875898.8463652,
+    "ast_hash": "ae2ab5a0995adddb8a92787af5e81b91",
+    "semantic_hash": "ae2ab5a0995adddb8a92787af5e81b91"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/common/SectionHeader.kt": {
+    "mtime": 1780203844.7547786,
+    "ast_hash": "3e5e7210442a20e5c884e6c0cd34af83",
+    "semantic_hash": "3e5e7210442a20e5c884e6c0cd34af83"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/common/EmptyState.kt": {
+    "mtime": 1780203858.861014,
+    "ast_hash": "0f005b21cc74062fc01c447a845e7c37",
+    "semantic_hash": "0f005b21cc74062fc01c447a845e7c37"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/common/NexusCard.kt": {
+    "mtime": 1780203833.9867427,
+    "ast_hash": "8fe65e58d87a1572c76355665c68afe1",
+    "semantic_hash": "8fe65e58d87a1572c76355665c68afe1"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/common/Haptics.kt": {
+    "mtime": 1780203888.5499284,
+    "ast_hash": "9abb59cf58b77f3a77ddb5c1d72b3cc8",
+    "semantic_hash": "9abb59cf58b77f3a77ddb5c1d72b3cc8"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/theme/Shape.kt": {
+    "mtime": 1780115740.0004287,
+    "ast_hash": "1837d13349efe7f134d9941d3c142303",
+    "semantic_hash": "1837d13349efe7f134d9941d3c142303"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/theme/Motion.kt": {
+    "mtime": 1780115772.4315972,
+    "ast_hash": "8b68ef27f3afa31deb82c46abcb5429c",
+    "semantic_hash": "8b68ef27f3afa31deb82c46abcb5429c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/theme/Color.kt": {
+    "mtime": 1780115697.9600685,
+    "ast_hash": "9a8134d5dc1372de694d9d355e935f5f",
+    "semantic_hash": "9a8134d5dc1372de694d9d355e935f5f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/theme/Theme.kt": {
+    "mtime": 1780115712.1933475,
+    "ast_hash": "273d1f1b3fb3fdacd500a7717d8f0832",
+    "semantic_hash": "273d1f1b3fb3fdacd500a7717d8f0832"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/theme/Spacing.kt": {
+    "mtime": 1780115750.1086967,
+    "ast_hash": "6258aca42f6fadc20a181368f68d767c",
+    "semantic_hash": "6258aca42f6fadc20a181368f68d767c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/theme/Elevation.kt": {
+    "mtime": 1780115757.321359,
+    "ast_hash": "c29029d1d2412afd638831f868f94dbb",
+    "semantic_hash": "c29029d1d2412afd638831f868f94dbb"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/theme/Type.kt": {
+    "mtime": 1780203791.2839575,
+    "ast_hash": "0c2cab0ef2a9e3c40e874fc2c269c80e",
+    "semantic_hash": "0c2cab0ef2a9e3c40e874fc2c269c80e"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/modelsetup/ModelSetupScreen.kt": {
+    "mtime": 1779345966.1112206,
+    "ast_hash": "75fb90f0d717629de06066469ceb6513",
+    "semantic_hash": "75fb90f0d717629de06066469ceb6513"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/modelsetup/ModelSetupViewModel.kt": {
+    "mtime": 1779345944.1609519,
+    "ast_hash": "9380a921c40e93fd1bb361a2e3a59e4c",
+    "semantic_hash": "9380a921c40e93fd1bb361a2e3a59e4c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/kg/KnowledgeGraphViewModel.kt": {
+    "mtime": 1779875741.8400872,
+    "ast_hash": "d9b3a85a5d4bbab1035397615b820974",
+    "semantic_hash": "d9b3a85a5d4bbab1035397615b820974"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/kg/KnowledgeGraphScreen.kt": {
+    "mtime": 1779875765.562688,
+    "ast_hash": "a62ce4fdffd3731c2be131ebfaa036a0",
+    "semantic_hash": "a62ce4fdffd3731c2be131ebfaa036a0"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/history/HistoryScreen.kt": {
+    "mtime": 1779586121.3172202,
+    "ast_hash": "c76b54bddc5e5684861a74028b7ea174",
+    "semantic_hash": "c76b54bddc5e5684861a74028b7ea174"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/history/HistoryViewModel.kt": {
+    "mtime": 1779333556.9283752,
+    "ast_hash": "fabaa2d34f61629d9963eaabfef1194c",
+    "semantic_hash": "fabaa2d34f61629d9963eaabfef1194c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/suggestions/SuggestionsViewModel.kt": {
+    "mtime": 1780113489.559134,
+    "ast_hash": "6cf9b46f216497d3e80dd22566d80d51",
+    "semantic_hash": "6cf9b46f216497d3e80dd22566d80d51"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/suggestions/SuggestionsScreen.kt": {
+    "mtime": 1780204149.033625,
+    "ast_hash": "0ab04d3062c22b4eaa99f27856e0294f",
+    "semantic_hash": "0ab04d3062c22b4eaa99f27856e0294f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/startup/ModelExtractionScreen.kt": {
+    "mtime": 1779369986.5671687,
+    "ast_hash": "d62f6947bb4281266b6c60af4cd4f82f",
+    "semantic_hash": "d62f6947bb4281266b6c60af4cd4f82f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/startup/ModelExtractionViewModel.kt": {
+    "mtime": 1779369998.0125291,
+    "ast_hash": "f06af7d614ac5a634fdd159b49c597e3",
+    "semantic_hash": "f06af7d614ac5a634fdd159b49c597e3"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/main/MainViewModel.kt": {
+    "mtime": 1779370039.7700078,
+    "ast_hash": "d4acb0e86fecd81628ee6176faf4c932",
+    "semantic_hash": "d4acb0e86fecd81628ee6176faf4c932"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/duplicates/DuplicatesViewModel.kt": {
+    "mtime": 1779333523.8984122,
+    "ast_hash": "021f1dfe5f0c5ac9ae0e7f9a9a636640",
+    "semantic_hash": "021f1dfe5f0c5ac9ae0e7f9a9a636640"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/duplicates/DuplicatesScreen.kt": {
+    "mtime": 1779333546.766762,
+    "ast_hash": "ae26efa36991ade8040120ac3a444ffd",
+    "semantic_hash": "ae26efa36991ade8040120ac3a444ffd"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/onboarding/OnboardingViewModel.kt": {
+    "mtime": 1779332786.1547425,
+    "ast_hash": "702139150cb6038d9cfb8fdc8e70d94b",
+    "semantic_hash": "702139150cb6038d9cfb8fdc8e70d94b"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/onboarding/OnboardingScreen.kt": {
+    "mtime": 1779586140.316779,
+    "ast_hash": "a3340ca79d15d43baafb03bc22d851b8",
+    "semantic_hash": "a3340ca79d15d43baafb03bc22d851b8"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/vault/VaultViewModel.kt": {
+    "mtime": 1779875723.8931282,
+    "ast_hash": "696cb95640266aa3453a87d1fcdcef4a",
+    "semantic_hash": "696cb95640266aa3453a87d1fcdcef4a"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/ui/vault/VaultScreen.kt": {
+    "mtime": 1779857609.718579,
+    "ast_hash": "1f45de713a349f0dc16a9be099d9e1ff",
+    "semantic_hash": "1f45de713a349f0dc16a9be099d9e1ff"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/di/AppModule.kt": {
+    "mtime": 1780112820.881013,
+    "ast_hash": "68fd9e69a1733f58b0e2200a9a16a6f1",
+    "semantic_hash": "68fd9e69a1733f58b0e2200a9a16a6f1"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/work/IncrementalScanWorker.kt": {
+    "mtime": 1779366597.1966689,
+    "ast_hash": "8feb9f8a6f9eeee74fde7103e87085f4",
+    "semantic_hash": "8feb9f8a6f9eeee74fde7103e87085f4"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/work/MonitoringWorker.kt": {
+    "mtime": 1779856915.1005807,
+    "ast_hash": "e7eb721257c467f90b2ee9073d86dcf5",
+    "semantic_hash": "e7eb721257c467f90b2ee9073d86dcf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/ClassifiedFileDto.kt": {
+    "mtime": 1780112777.2401721,
+    "ast_hash": "8938f8c60b2966b66618236fac2fad55",
+    "semantic_hash": "8938f8c60b2966b66618236fac2fad55"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/StoragePermissionHelper.kt": {
+    "mtime": 1779888674.6604614,
+    "ast_hash": "356e9eda7e7ea3ffacabb3fa63b9848c",
+    "semantic_hash": "356e9eda7e7ea3ffacabb3fa63b9848c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/ModelManifest.kt": {
+    "mtime": 1779345908.5401545,
+    "ast_hash": "8cf3c3af2ef19617c2d89eaaa57b608a",
+    "semantic_hash": "8cf3c3af2ef19617c2d89eaaa57b608a"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/ScanResultHolder.kt": {
+    "mtime": 1780112805.1705403,
+    "ast_hash": "61c234379edbc8026cc118aacce3d164",
+    "semantic_hash": "61c234379edbc8026cc118aacce3d164"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/ErrorMapper.kt": {
+    "mtime": 1779888688.649759,
+    "ast_hash": "232c0e8dd0403ea298f2c17a94eca1ff",
+    "semantic_hash": "232c0e8dd0403ea298f2c17a94eca1ff"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/ScanCacheRepository.kt": {
+    "mtime": 1780112793.4181445,
+    "ast_hash": "997b773e4d3e1ea923c48f24d7ec8dd7",
+    "semantic_hash": "997b773e4d3e1ea923c48f24d7ec8dd7"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/UserPreferencesRepository.kt": {
+    "mtime": 1780113240.6784754,
+    "ast_hash": "a11ae466ab4cccd5e7e72e029b9b2228",
+    "semantic_hash": "a11ae466ab4cccd5e7e72e029b9b2228"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/NexusCoreRepository.kt": {
+    "mtime": 1779888708.1567874,
+    "ast_hash": "7d80b4f6ac13ad03a48f9a0c25d304b4",
+    "semantic_hash": "7d80b4f6ac13ad03a48f9a0c25d304b4"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/app/data/ModelRepository.kt": {
+    "mtime": 1779857742.33017,
+    "ast_hash": "9fa182fb35d21fc3eebacb6a72ec052a",
+    "semantic_hash": "9fa182fb35d21fc3eebacb6a72ec052a"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/kotlin/com/nexusfiles/uniffi/uniffi/nexus_core/nexus_core.kt": {
+    "mtime": 1780204216.2002072,
+    "ast_hash": "33f81093c1717e85040aded0d8b91b52",
+    "semantic_hash": "33f81093c1717e85040aded0d8b91b52"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/app/src/main/assets/models/tokenizer.json": {
+    "mtime": 1779369495.4389653,
+    "ast_hash": "f540215c85aa2a5d5d5ea440093397a8",
+    "semantic_hash": "f540215c85aa2a5d5d5ea440093397a8"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/PRD.md": {
+    "mtime": 1779307038.0,
+    "ast_hash": "0fd7e816b3e564e56e87585dee710aea",
+    "semantic_hash": "0fd7e816b3e564e56e87585dee710aea"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/CHANGELOG.md": {
+    "mtime": 1780204418.7240353,
+    "ast_hash": "441ddf0d90d94643d9237b8bb20c1569",
+    "semantic_hash": "441ddf0d90d94643d9237b8bb20c1569"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/README.md": {
+    "mtime": 1779331447.278194,
+    "ast_hash": "a56f8f725280ce689cae7abac9e26799",
+    "semantic_hash": "a56f8f725280ce689cae7abac9e26799"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/CONTRIBUTING.md": {
+    "mtime": 1779331482.113331,
+    "ast_hash": "7ff7aa83f6ac172a7bc9d2f0bc3c6453",
+    "semantic_hash": "7ff7aa83f6ac172a7bc9d2f0bc3c6453"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/CLAUDE.md": {
+    "mtime": 1780204891.7929704,
+    "ast_hash": "e067692efb2605bfe7d16df33499d4e1",
+    "semantic_hash": "e067692efb2605bfe7d16df33499d4e1"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/SECURITY.md": {
+    "mtime": 1779331495.4972522,
+    "ast_hash": "eae703b574d47e4a65465c1171787804",
+    "semantic_hash": "eae703b574d47e4a65465c1171787804"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/CLAUDE.md": {
+    "mtime": 1780204891.7924755,
+    "ast_hash": "db73b0edd7ffbc61ceac177130730865",
+    "semantic_hash": "db73b0edd7ffbc61ceac177130730865"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/memory/decisions.md": {
+    "mtime": 1780204447.3642385,
+    "ast_hash": "0d2d2e884db582064f96e2dc43b4498f",
+    "semantic_hash": "0d2d2e884db582064f96e2dc43b4498f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/plans/active-plan.md": {
+    "mtime": 1780115574.6545415,
+    "ast_hash": "d3bc3553799af5bd054a9ab0ddc5eea9",
+    "semantic_hash": "d3bc3553799af5bd054a9ab0ddc5eea9"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/plans/archive/2026-05-30-e1-ux-polish.md": {
+    "mtime": 1780115543.001441,
+    "ast_hash": "cc623c108572e681c0329caec7e6241d",
+    "semantic_hash": "cc623c108572e681c0329caec7e6241d"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/plans/archive/2026-05-27-e0-functional-correctness.md": {
+    "mtime": 1780112427.1298313,
+    "ast_hash": "9b1bb8c5081bfaf458d01aca1ba553d6",
+    "semantic_hash": "9b1bb8c5081bfaf458d01aca1ba553d6"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/agents/reviewer.md": {
+    "mtime": 1779327739.932217,
+    "ast_hash": "f291e624cb8907915dcd4200c3100dd1",
+    "semantic_hash": "f291e624cb8907915dcd4200c3100dd1"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/agents/android-implementer.md": {
+    "mtime": 1779327739.9312887,
+    "ast_hash": "7af3be39734aecc0cf4c9e4306a17f9a",
+    "semantic_hash": "7af3be39734aecc0cf4c9e4306a17f9a"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/agents/qa-engineer.md": {
+    "mtime": 1779327739.9315588,
+    "ast_hash": "fe29bff2975cf68f55acb2d1f42032c0",
+    "semantic_hash": "fe29bff2975cf68f55acb2d1f42032c0"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/agents/rust-implementer.md": {
+    "mtime": 1779327739.9325159,
+    "ast_hash": "02d892ffd2df9796d1c1e5c9fba06e4f",
+    "semantic_hash": "02d892ffd2df9796d1c1e5c9fba06e4f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/agents/researcher.md": {
+    "mtime": 1779327739.9319038,
+    "ast_hash": "1433edde2cf93288ea59dd2f087d6686",
+    "semantic_hash": "1433edde2cf93288ea59dd2f087d6686"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.claude/skills/graphify/SKILL.md": {
+    "mtime": 1780204891.7922392,
+    "ast_hash": "5ae00786ea53e4d944ab70abe11eedd1",
+    "semantic_hash": "5ae00786ea53e4d944ab70abe11eedd1"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/docs/PRD.md": {
+    "mtime": 1779327739.9465308,
+    "ast_hash": "0fd7e816b3e564e56e87585dee710aea",
+    "semantic_hash": "0fd7e816b3e564e56e87585dee710aea"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/docs/specs/2026-05-21-phase3-intelligence.md": {
+    "mtime": 1779366220.3002982,
+    "ast_hash": "b0eaee70f07ce6c45c449c6394801bed",
+    "semantic_hash": "b0eaee70f07ce6c45c449c6394801bed"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/docs/specs/2026-05-30-phase-e2-design-system.md": {
+    "mtime": 1780115467.4140465,
+    "ast_hash": "fb40155213051546752d9e1d9f981dd5",
+    "semantic_hash": "fb40155213051546752d9e1d9f981dd5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/docs/specs/2026-05-21-phase0-foundation.md": {
+    "mtime": 1779327795.9291666,
+    "ast_hash": "f27969c1e739773dfb7d49e43260ea9c",
+    "semantic_hash": "f27969c1e739773dfb7d49e43260ea9c"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/docs/specs/2026-05-21-phase2-ai-core.md": {
+    "mtime": 1779348140.6135151,
+    "ast_hash": "99685cfba89b5309948008e1149b54cf",
+    "semantic_hash": "99685cfba89b5309948008e1149b54cf"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/docs/specs/2026-05-30-phase-e1-ux-polish.md": {
+    "mtime": 1780112402.3323138,
+    "ast_hash": "96b4bdead1a098821745e7c8c9154f86",
+    "semantic_hash": "96b4bdead1a098821745e7c8c9154f86"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/docs/specs/2026-05-24-phase4-specialized.md": {
+    "mtime": 1779586560.3071742,
+    "ast_hash": "c435f773d7cb971727ec7561f77761ca",
+    "semantic_hash": "c435f773d7cb971727ec7561f77761ca"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/.trae/skills/react-doctor/SKILL.md": {
+    "mtime": 1779873449.7407181,
+    "ast_hash": "94a7b1d17da6e2aa4420b7369daeacf5",
+    "semantic_hash": "94a7b1d17da6e2aa4420b7369daeacf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/.windsurf/skills/react-doctor/SKILL.md": {
+    "mtime": 1779873449.741277,
+    "ast_hash": "94a7b1d17da6e2aa4420b7369daeacf5",
+    "semantic_hash": "94a7b1d17da6e2aa4420b7369daeacf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/.qoder/skills/react-doctor/SKILL.md": {
+    "mtime": 1779873449.7398098,
+    "ast_hash": "94a7b1d17da6e2aa4420b7369daeacf5",
+    "semantic_hash": "94a7b1d17da6e2aa4420b7369daeacf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/.rovodev/skills/react-doctor/SKILL.md": {
+    "mtime": 1779873449.740305,
+    "ast_hash": "94a7b1d17da6e2aa4420b7369daeacf5",
+    "semantic_hash": "94a7b1d17da6e2aa4420b7369daeacf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/.agents/skills/react-doctor/SKILL.md": {
+    "mtime": 1779873449.7393153,
+    "ast_hash": "94a7b1d17da6e2aa4420b7369daeacf5",
+    "semantic_hash": "94a7b1d17da6e2aa4420b7369daeacf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/.claude/skills/react-doctor/SKILL.md": {
+    "mtime": 1779873449.734068,
+    "ast_hash": "94a7b1d17da6e2aa4420b7369daeacf5",
+    "semantic_hash": "94a7b1d17da6e2aa4420b7369daeacf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/.kiro/skills/react-doctor/SKILL.md": {
+    "mtime": 1779873449.7374244,
+    "ast_hash": "94a7b1d17da6e2aa4420b7369daeacf5",
+    "semantic_hash": "94a7b1d17da6e2aa4420b7369daeacf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/android/skills/react-doctor/SKILL.md": {
+    "mtime": 1779873449.738079,
+    "ast_hash": "94a7b1d17da6e2aa4420b7369daeacf5",
+    "semantic_hash": "94a7b1d17da6e2aa4420b7369daeacf5"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/.github/workflows/ci.yml": {
+    "mtime": 1779348110.9831913,
+    "ast_hash": "7a59fce27b275d7b0d9b628fa83f4e36",
+    "semantic_hash": "7a59fce27b275d7b0d9b628fa83f4e36"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/CLAUDE.md": {
+    "mtime": 1779261691.0,
+    "ast_hash": "0e7bc013e2f04f224bbdf9d304899d0e",
+    "semantic_hash": "0e7bc013e2f04f224bbdf9d304899d0e"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/.claude/memory/decisions.md": {
+    "mtime": 1779261784.0,
+    "ast_hash": "bf2aeb14ab1dc888be9606d3fa80878a",
+    "semantic_hash": "bf2aeb14ab1dc888be9606d3fa80878a"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/.claude/plans/active-plan.md": {
+    "mtime": 1779261790.0,
+    "ast_hash": "58b8e5305a3c1156c9bb3a38a42fb575",
+    "semantic_hash": "58b8e5305a3c1156c9bb3a38a42fb575"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/.claude/agents/reviewer.md": {
+    "mtime": 1779261766.0,
+    "ast_hash": "f291e624cb8907915dcd4200c3100dd1",
+    "semantic_hash": "f291e624cb8907915dcd4200c3100dd1"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/.claude/agents/android-implementer.md": {
+    "mtime": 1779261719.0,
+    "ast_hash": "7af3be39734aecc0cf4c9e4306a17f9a",
+    "semantic_hash": "7af3be39734aecc0cf4c9e4306a17f9a"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/.claude/agents/qa-engineer.md": {
+    "mtime": 1779261737.0,
+    "ast_hash": "fe29bff2975cf68f55acb2d1f42032c0",
+    "semantic_hash": "fe29bff2975cf68f55acb2d1f42032c0"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/.claude/agents/rust-implementer.md": {
+    "mtime": 1779261705.0,
+    "ast_hash": "02d892ffd2df9796d1c1e5c9fba06e4f",
+    "semantic_hash": "02d892ffd2df9796d1c1e5c9fba06e4f"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/.claude/agents/researcher.md": {
+    "mtime": 1779261750.0,
+    "ast_hash": "1433edde2cf93288ea59dd2f087d6686",
+    "semantic_hash": "1433edde2cf93288ea59dd2f087d6686"
+  },
+  "/Users/dikshantagarwal/Desktop/nexus-files/nexus-files-claude-code-starter/docs/PRD.md": {
+    "mtime": 1779261669.0,
+    "ast_hash": "0fd7e816b3e564e56e87585dee710aea",
+    "semantic_hash": "0fd7e816b3e564e56e87585dee710aea"
+  }
+}

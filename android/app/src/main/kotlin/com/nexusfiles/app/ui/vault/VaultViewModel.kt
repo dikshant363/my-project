@@ -1,5 +1,8 @@
 package com.nexusfiles.app.ui.vault
 
+import android.net.Uri
+import android.util.Base64
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexusfiles.app.data.NexusCoreRepository
@@ -8,7 +11,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 import javax.inject.Inject
 
 sealed interface VaultUiState {
@@ -24,11 +31,18 @@ sealed interface VaultUiState {
  * The vault starts in the [VaultUiState.Locked] state. The user must supply a
  * passphrase to unlock; items are only listed after successful authentication.
  * The vault is automatically re-locked when the screen is left (ViewModel cleared).
+ *
+ * Passphrase correctness is verified locally via a PBKDF2 check value stored in
+ * DataStore at enrollment time — no network required, no Rust changes needed.
+ *
+ * [SavedStateHandle] is read for the optional `pendingPath` nav-argument so that
+ * other screens can request a file seal by navigating to vault?pendingPath=…
  */
 @HiltViewModel
 class VaultViewModel @Inject constructor(
     private val repository: NexusCoreRepository,
     private val prefsRepository: UserPreferencesRepository,
+    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<VaultUiState>(VaultUiState.Locked)
@@ -43,8 +57,18 @@ class VaultViewModel @Inject constructor(
     val pendingSealPath: StateFlow<String?> = _pendingSealPath.asStateFlow()
 
     // ── Session passphrase ────────────────────────────────────────────────────
-    // Held in-memory for the session; cleared when ViewModel is destroyed.
+    // Held in-memory for the session; zeroized when ViewModel is destroyed.
     private var sessionPassphrase: ByteArray? = null
+
+    init {
+        // If navigated here with a pending file to seal, kick off enrollment.
+        val pendingPath = savedStateHandle.get<String>("pendingPath")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { Uri.decode(it) }
+        if (pendingPath != null) {
+            requestSealFile(pendingPath)
+        }
+    }
 
     // ── Enrollment ────────────────────────────────────────────────────────────
 
@@ -60,13 +84,20 @@ class VaultViewModel @Inject constructor(
     }
 
     /**
-     * Complete enrollment: save the passphrase for the session, then seal the
-     * pending file (if any).
+     * Complete enrollment: derive and store a passphrase check value, save the
+     * passphrase for the session, then seal the pending file (if any).
      */
     fun completeEnrollment(passphrase: ByteArray) {
         _showEnrollDialog.value = false
+        // Generate a random salt and derive the check value for future unlock validation.
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val checkValue = deriveCheckValue(passphrase, salt)
         sessionPassphrase = passphrase.copyOf()
         viewModelScope.launch {
+            prefsRepository.setVaultPassphraseCheck(
+                checkValue = Base64.encodeToString(checkValue, Base64.NO_WRAP),
+                salt       = Base64.encodeToString(salt, Base64.NO_WRAP),
+            )
             prefsRepository.setVaultEnrolled(true)
             val path = _pendingSealPath.value
             _pendingSealPath.value = null
@@ -81,12 +112,32 @@ class VaultViewModel @Inject constructor(
     /**
      * Unlock the vault with [passphrase] and load the item list.
      *
-     * If unlock fails (wrong passphrase) the state transitions to
-     * [VaultUiState.Error].
+     * The passphrase is validated against the PBKDF2 check value stored at
+     * enrollment time before the session passphrase is accepted.  If the
+     * passphrase is wrong, state transitions to [VaultUiState.Error] and the
+     * passphrase bytes are immediately zeroized.
      */
     fun unlock(passphrase: ByteArray) {
-        sessionPassphrase = passphrase.copyOf()
-        loadItems()
+        viewModelScope.launch {
+            val prefs = prefsRepository.userPreferences.first()
+            val storedCheck = prefs.vaultPassphraseCheckValue
+            val storedSalt  = prefs.vaultPassphraseSalt
+
+            if (storedCheck != null && storedSalt != null) {
+                val saltBytes    = Base64.decode(storedSalt,  Base64.NO_WRAP)
+                val computed     = deriveCheckValue(passphrase, saltBytes)
+                val expected     = Base64.decode(storedCheck, Base64.NO_WRAP)
+                if (!computed.contentEquals(expected)) {
+                    passphrase.fill(0)
+                    _uiState.value = VaultUiState.Error("Incorrect passphrase. Please try again.")
+                    return@launch
+                }
+            }
+            // Passphrase is correct (or vault has no check value yet from an
+            // older build — allow through and re-validate on first seal).
+            sessionPassphrase = passphrase.copyOf()
+            loadItems()
+        }
     }
 
     fun lock() {
@@ -105,6 +156,10 @@ class VaultViewModel @Inject constructor(
                     _uiState.value = VaultUiState.Unlocked(items)
                 }
                 .onFailure { e ->
+                    // Zeroize the session passphrase on load failure so it
+                    // doesn't linger if the vault DB is corrupt.
+                    sessionPassphrase?.fill(0)
+                    sessionPassphrase = null
                     _uiState.value = VaultUiState.Error(e.message ?: "Failed to load vault")
                 }
         }
@@ -134,6 +189,26 @@ class VaultViewModel @Inject constructor(
     private fun sealFileWithSession(filePath: String) {
         val pw = sessionPassphrase ?: return
         sealFile(filePath, pw)
+    }
+
+    // ── Passphrase helpers ────────────────────────────────────────────────────
+
+    /**
+     * Derive a 256-bit PBKDF2-HMAC-SHA256 check value from [passphrase] + [salt].
+     * Uses 10 000 iterations — fast enough for interactive UI, slow enough to deter
+     * offline brute-force on a stolen DataStore backup.
+     */
+    private fun deriveCheckValue(passphrase: ByteArray, salt: ByteArray): ByteArray {
+        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+        val spec    = PBEKeySpec(
+            passphrase.toString(Charsets.UTF_8).toCharArray(),
+            salt, 10_000, 256,
+        )
+        return try {
+            factory.generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
     }
 
     override fun onCleared() {

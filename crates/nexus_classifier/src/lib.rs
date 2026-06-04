@@ -116,13 +116,19 @@ impl FileClassifier for RuleClassifier {
             }
         }
 
-        // 5. Compute suggested_name from the filename stem.
+        // 5. Compute suggested_name from the filename stem + original extension.
+        //    The extension MUST be preserved so that the file remains openable after being moved.
+        //    Only the stem is cleaned (camelCase split, version suffix strip, smart capitalize).
         let stem = file
             .path
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())
             .unwrap_or_default();
-        let suggested_name = clean_name(&stem);
+        let clean_stem = clean_name(&stem);
+        let suggested_name = match file.extension.as_deref() {
+            Some(ext) if !ext.is_empty() => format!("{}.{}", clean_stem, ext),
+            _ => clean_stem,
+        };
 
         // 6. Build reason string.
         let reason = if reason_parts.is_empty() {

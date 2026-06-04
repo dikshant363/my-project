@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
@@ -158,7 +159,7 @@ fun TrashScreen(
                             onClick = { showSortMenu = true },
                             modifier = Modifier.semantics { contentDescription = "Sort trash" },
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = null)
+                            Icon(Icons.Default.FilterList, contentDescription = null)
                         }
                         DropdownMenu(
                             expanded = showSortMenu,

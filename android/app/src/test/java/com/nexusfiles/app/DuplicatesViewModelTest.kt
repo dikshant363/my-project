@@ -44,7 +44,7 @@ class DuplicatesViewModelTest {
     @Test
     fun `findDuplicates returns 1 group — state is Loaded with 1 group`() = runTest {
         val repository: NexusCoreRepository = mockk()
-        val holder = ScanResultHolder()
+        val holder = fakeScanResultHolder()
 
         coEvery { repository.findDuplicates(any()) } coAnswers { Result.success(listOf(fakeGroup)) }
 
@@ -59,7 +59,7 @@ class DuplicatesViewModelTest {
     @Test
     fun `trashFile — repository trashFile called with correct path`() = runTest {
         val repository: NexusCoreRepository = mockk()
-        val holder = ScanResultHolder()
+        val holder = fakeScanResultHolder()
 
         coEvery { repository.findDuplicates(any()) } coAnswers { Result.success(listOf(fakeGroup)) }
         coEvery { repository.trashFile(any()) } coAnswers { Result.success("action-trash-001") }
@@ -76,7 +76,7 @@ class DuplicatesViewModelTest {
     @Test
     fun `trashFile removes path from group — group with 1 remaining path disappears`() = runTest {
         val repository: NexusCoreRepository = mockk()
-        val holder = ScanResultHolder()
+        val holder = fakeScanResultHolder()
 
         coEvery { repository.findDuplicates(any()) } coAnswers { Result.success(listOf(fakeGroup)) }
         coEvery { repository.trashFile(any()) } coAnswers { Result.success("action-trash-001") }

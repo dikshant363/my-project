@@ -324,8 +324,7 @@ pub fn find_duplicates_visual(
                 .map(|&j| cosine(&embeddings[i].1, &embeddings[j].1))
                 .fold(f32::NEG_INFINITY, f32::max);
             let confidence = 60.0
-                + (max_sim - VISUAL_SIMILARITY_THRESHOLD)
-                    / (1.0 - VISUAL_SIMILARITY_THRESHOLD)
+                + (max_sim - VISUAL_SIMILARITY_THRESHOLD) / (1.0 - VISUAL_SIMILARITY_THRESHOLD)
                     * 20.0;
 
             for &idx in &group_indices {
@@ -581,12 +580,11 @@ mod tests {
     impl nexus_vision::VisionModel for MockVisionModel {
         fn embed_image(&self, path: &std::path::Path) -> Result<Vec<f32>, nexus_proto::NexusError> {
             let key = path.to_string_lossy();
-            self.embeddings
-                .get(key.as_ref())
-                .cloned()
-                .ok_or_else(|| nexus_proto::NexusError::VisionInferenceFailed(
-                    format!("mock: no embedding for {key}"),
+            self.embeddings.get(key.as_ref()).cloned().ok_or_else(|| {
+                nexus_proto::NexusError::VisionInferenceFailed(format!(
+                    "mock: no embedding for {key}"
                 ))
+            })
         }
 
         fn dims(&self) -> usize {
@@ -633,11 +631,8 @@ mod tests {
         let p2 = f2.path.to_str().unwrap().to_string();
         let p3 = f3.path.to_str().unwrap().to_string();
         let emb = unit_vec(0, 512);
-        let model = MockVisionModel::new(&[
-            (&p1, emb.clone()),
-            (&p2, emb.clone()),
-            (&p3, emb.clone()),
-        ]);
+        let model =
+            MockVisionModel::new(&[(&p1, emb.clone()), (&p2, emb.clone()), (&p3, emb.clone())]);
 
         let groups = find_duplicates_visual(&[&f1, &f2, &f3], &model);
         assert_eq!(groups.len(), 1, "all three should be in one group");
@@ -656,13 +651,13 @@ mod tests {
         let p2 = f2.path.to_str().unwrap().to_string();
 
         // Orthogonal vectors: cosine = 0.0, well below threshold
-        let model = MockVisionModel::new(&[
-            (&p1, unit_vec(0, 512)),
-            (&p2, unit_vec(1, 512)),
-        ]);
+        let model = MockVisionModel::new(&[(&p1, unit_vec(0, 512)), (&p2, unit_vec(1, 512))]);
 
         let groups = find_duplicates_visual(&[&f1, &f2], &model);
-        assert!(groups.is_empty(), "orthogonal embeddings must not form a group");
+        assert!(
+            groups.is_empty(),
+            "orthogonal embeddings must not form a group"
+        );
     }
 
     #[test]
@@ -709,6 +704,9 @@ mod tests {
 
         // Only 1 successfully-embedded file → no groups
         let groups = find_duplicates_visual(&[&f1, &f2], &model);
-        assert!(groups.is_empty(), "single embedded file cannot form a group");
+        assert!(
+            groups.is_empty(),
+            "single embedded file cannot form a group"
+        );
     }
 }

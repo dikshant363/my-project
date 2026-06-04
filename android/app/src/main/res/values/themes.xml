@@ -1,4 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!--
+        Splash theme — applied by setTheme(R.style.Theme_NexusFiles_Splash)
+        BEFORE super.onCreate() in MainActivity so the system shows a branded
+        background while the Compose tree boots, instead of a blank window.
+        Parent uses androidx.core:core-splashscreen so the same XML works
+        from API 21 through API 35+ (system splash on API 31+, library
+        compat-shim on older).
+    -->
+    <style name="Theme.NexusFiles.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="postSplashScreenTheme">@style/Theme.NexusFiles</item>
+    </style>
+
+    <!-- The "real" theme — applied automatically by postSplashScreenTheme. -->
     <style name="Theme.NexusFiles" parent="android:Theme.Material.Light.NoActionBar" />
+
 </resources>

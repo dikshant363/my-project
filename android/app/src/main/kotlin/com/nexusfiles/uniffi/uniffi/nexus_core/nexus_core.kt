@@ -796,9 +796,9 @@ internal interface UniffiLib : Library {
         
     }
 
-    fun uniffi_nexus_core_fn_func_apply_suggestion(`suggestion`: RustBuffer.ByValue,`dbPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    fun uniffi_nexus_core_fn_func_apply_suggestion(`suggestion`: RustBuffer.ByValue,`storageRoot`: RustBuffer.ByValue,`dbPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
-    fun uniffi_nexus_core_fn_func_auto_apply_proposals(`proposals`: RustBuffer.ByValue,`dbPath`: RustBuffer.ByValue,`trashDir`: RustBuffer.ByValue,`trustLevel`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+    fun uniffi_nexus_core_fn_func_auto_apply_proposals(`proposals`: RustBuffer.ByValue,`dbPath`: RustBuffer.ByValue,`trashDir`: RustBuffer.ByValue,`storageRoot`: RustBuffer.ByValue,`trustLevel`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
     fun uniffi_nexus_core_fn_func_chat_with_files(`messages`: RustBuffer.ByValue,`allFiles`: RustBuffer.ByValue,`vecDbPath`: RustBuffer.ByValue,`modelPath`: RustBuffer.ByValue,`tokenizerPath`: RustBuffer.ByValue,`llmPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
     ): RustBuffer.ByValue
@@ -1065,10 +1065,10 @@ private fun uniffiCheckContractApiVersion(lib: UniffiLib) {
 
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: UniffiLib) {
-    if (lib.uniffi_nexus_core_checksum_func_apply_suggestion() != 25723.toShort()) {
+    if (lib.uniffi_nexus_core_checksum_func_apply_suggestion() != 33150.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_nexus_core_checksum_func_auto_apply_proposals() != 566.toShort()) {
+    if (lib.uniffi_nexus_core_checksum_func_auto_apply_proposals() != 41952.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_nexus_core_checksum_func_chat_with_files() != 61790.toShort()) {
@@ -2596,11 +2596,11 @@ public object FfiConverterSequenceTypeVaultItem: FfiConverterRustBuffer<List<Vau
         }
     }
 }
-    @Throws(NexusException::class) fun `applySuggestion`(`suggestion`: OrganizeSuggestion, `dbPath`: kotlin.String): kotlin.String {
+    @Throws(NexusException::class) fun `applySuggestion`(`suggestion`: OrganizeSuggestion, `storageRoot`: kotlin.String, `dbPath`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCallWithError(NexusException) { _status ->
     UniffiLib.INSTANCE.uniffi_nexus_core_fn_func_apply_suggestion(
-        FfiConverterTypeOrganizeSuggestion.lower(`suggestion`),FfiConverterString.lower(`dbPath`),_status)
+        FfiConverterTypeOrganizeSuggestion.lower(`suggestion`),FfiConverterString.lower(`storageRoot`),FfiConverterString.lower(`dbPath`),_status)
 }
     )
     }
@@ -2610,11 +2610,11 @@ public object FfiConverterSequenceTypeVaultItem: FfiConverterRustBuffer<List<Vau
          * Auto-apply proposals that pass the trust gate (moves files via WAL).
          * Returns action_ids of applied moves.
          */
-    @Throws(NexusException::class) fun `autoApplyProposals`(`proposals`: List<AgentProposal>, `dbPath`: kotlin.String, `trashDir`: kotlin.String, `trustLevel`: kotlin.String): List<kotlin.String> {
+    @Throws(NexusException::class) fun `autoApplyProposals`(`proposals`: List<AgentProposal>, `dbPath`: kotlin.String, `trashDir`: kotlin.String, `storageRoot`: kotlin.String, `trustLevel`: kotlin.String): List<kotlin.String> {
             return FfiConverterSequenceString.lift(
     uniffiRustCallWithError(NexusException) { _status ->
     UniffiLib.INSTANCE.uniffi_nexus_core_fn_func_auto_apply_proposals(
-        FfiConverterSequenceTypeAgentProposal.lower(`proposals`),FfiConverterString.lower(`dbPath`),FfiConverterString.lower(`trashDir`),FfiConverterString.lower(`trustLevel`),_status)
+        FfiConverterSequenceTypeAgentProposal.lower(`proposals`),FfiConverterString.lower(`dbPath`),FfiConverterString.lower(`trashDir`),FfiConverterString.lower(`storageRoot`),FfiConverterString.lower(`trustLevel`),_status)
 }
     )
     }

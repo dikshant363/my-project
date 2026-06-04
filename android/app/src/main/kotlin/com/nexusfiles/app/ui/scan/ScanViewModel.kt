@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.nexusfiles.app.data.ModelRepository
 import com.nexusfiles.app.data.NexusCoreRepository
 import com.nexusfiles.app.data.ScanResultHolder
+import com.nexusfiles.app.data.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,6 +26,7 @@ class ScanViewModel @Inject constructor(
     private val repository: NexusCoreRepository,
     private val scanResultHolder: ScanResultHolder,
     private val modelRepository: ModelRepository,
+    private val prefsRepository: UserPreferencesRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ScanUiState>(ScanUiState.Idle)
@@ -41,6 +43,7 @@ class ScanViewModel @Inject constructor(
             repository.scanAndClassify(root)
                 .onSuccess { files ->
                     scanResultHolder.files = files
+                    prefsRepository.setLastScanTimestampMs(System.currentTimeMillis())
                     _uiState.value = ScanUiState.Done(files, files.size)
                     // Kick off background embedding index if the model is ready.
                     // Does not block navigation — fires-and-forgets.

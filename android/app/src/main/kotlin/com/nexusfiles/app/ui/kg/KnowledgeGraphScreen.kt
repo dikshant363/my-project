@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -75,8 +76,8 @@ fun KnowledgeGraphScreen(
     viewModel: KnowledgeGraphViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val tutorialSeen by viewModel.tutorialSeen.collectAsState()
     var showWipeDialog by remember { mutableStateOf(false) }
-    var showTutorial by remember { mutableStateOf(true) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
@@ -100,11 +101,12 @@ fun KnowledgeGraphScreen(
         )
     }
 
-    // One-time first-visit tutorial (decision #16)
-    if (showTutorial && uiState is KgUiState.Loaded) {
+    // One-time first-visit tutorial (decision #16).
+    // `tutorialSeen` is persisted in DataStore so the sheet only shows once.
+    if (!tutorialSeen && uiState is KgUiState.Loaded) {
         ModalBottomSheet(
             sheetState = sheetState,
-            onDismissRequest = { showTutorial = false },
+            onDismissRequest = { viewModel.markTutorialSeen() },
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -123,7 +125,10 @@ fun KnowledgeGraphScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(
-                    onClick = { scope.launch { sheetState.hide() }.invokeOnCompletion { showTutorial = false } },
+                    onClick = {
+                        scope.launch { sheetState.hide() }
+                            .invokeOnCompletion { viewModel.markTutorialSeen() }
+                    },
                     modifier = Modifier.align(Alignment.End),
                 ) { Text("Got it") }
                 Spacer(Modifier.height(16.dp))

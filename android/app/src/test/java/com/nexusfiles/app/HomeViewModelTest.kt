@@ -2,11 +2,15 @@ package com.nexusfiles.app
 
 import com.nexusfiles.app.data.NexusCoreRepository
 import com.nexusfiles.app.data.ScanResultHolder
+import com.nexusfiles.app.data.UserPreferences
+import com.nexusfiles.app.data.UserPreferencesRepository
 import com.nexusfiles.app.ui.home.HomeUiState
 import com.nexusfiles.app.ui.home.HomeViewModel
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -31,11 +35,19 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
+    private fun fakePrefsRepository(): UserPreferencesRepository {
+        val r = mockk<UserPreferencesRepository>(relaxed = true)
+        every { r.userPreferences } returns flowOf(UserPreferences())
+        coEvery { r.setLastScanTimestampMs(any()) } returns Unit
+        return r
+    }
+
     @Test
     fun `initial state is Idle`() = runTest {
         val viewModel = HomeViewModel(
             repository = mockk(),
-            scanResultHolder = ScanResultHolder(),
+            scanResultHolder = fakeScanResultHolder(),
+            prefsRepository = fakePrefsRepository(),
             mainDispatcher = StandardTestDispatcher(testScheduler),
         )
         assertTrue(viewModel.uiState.value is HomeUiState.Idle)
@@ -45,7 +57,7 @@ class HomeViewModelTest {
     fun `scan transitions to HasData with 3 files`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val repository: NexusCoreRepository = mockk()
-        val viewModel = HomeViewModel(repository, ScanResultHolder(), dispatcher)
+        val viewModel = HomeViewModel(repository, fakeScanResultHolder(), fakePrefsRepository(), dispatcher)
 
         val fakeFiles = List(3) { i ->
             uniffi.nexus_core.ClassifiedFile(
@@ -78,7 +90,7 @@ class HomeViewModelTest {
     fun `scan error transitions to Error state with message`() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val repository: NexusCoreRepository = mockk()
-        val viewModel = HomeViewModel(repository, ScanResultHolder(), dispatcher)
+        val viewModel = HomeViewModel(repository, fakeScanResultHolder(), fakePrefsRepository(), dispatcher)
 
         coEvery { repository.scanAndClassify(any()) } coAnswers {
             Result.failure(Exception("Permission denied"))

@@ -12,6 +12,18 @@
         android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
 
+    <!-- Write permission for API ≤ 28; scoped storage on API 29+ means this is
+         no-op above 28 but required below it for any file move/rename. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <!-- Full file access for the document-organizer flow (API 30+).
+         User opts in via Settings → Storage → Full File Access.
+         Required so that std::fs::rename can write to shared storage. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
     <!-- Background job notifications -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -43,6 +55,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:theme="@style/Theme.NexusFiles.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

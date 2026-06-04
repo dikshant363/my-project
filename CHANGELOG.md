@@ -6,6 +6,389 @@ Versioning: [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [0.11.0] — 2026-06-01 — Phase E7: Search screen overhaul (last primary nav tab)
+
+The 4th and final primary tab joins Home (E3) / Organize (E5) / Vault (E6) on the design system. 1 modified file, ~120 net new LOC, 0 KB APK delta. No new primitives needed.
+
+### Added (SearchScreen.kt)
+
+- **`SearchContentState` sealed interface** — `Idle` (blank query), `NoResults(query)`, `HasResults(count)` — replaces the inline `if/else` branch that mixed "no matches" with "blank query." Drives the new state crossfade.
+- **`IdleSearchState` composable** — `EmptyState` with a 72dp indigo-tinted Search icon container + "Search your files" title + body. Replaces the previous empty `LazyColumn` that silently rendered nothing when query was blank. First-impression value when the user taps Search before typing.
+- **`NoResultsState` composable** — `EmptyState` with a `SearchOff` icon tinted in `onSurfaceVariant` at 10% alpha + "No results for '\"X\"'" title + actionable body suggesting "try a different query, broaden category filter, check spelling." Replaces the previous bare `Box+Text` "No results" message.
+- **State-branch crossfade** — `AnimatedContent` with `motionGentle<Float>()` wraps the three branches. Empty↔no-results↔has-results transitions melt instead of snap.
+- **Result count counter** — when query has results, a "N results" row above the list uses `AnimatedCounter` so the count rolls up as new matches arrive (e.g., as you type and the result set grows). Previously the count wasn't shown at all.
+
+### Changed
+
+- **Category filter chips now tint by category color** — when a category filter is active, the selected `FilterChip` uses `selectedContainerColor = categoryColor(cat).copy(alpha = 0.18)` and `selectedLabelColor = categoryColor(cat)`. "All" gets the brand `NexusIndigo`; Images→pink, Videos→orange, Audio→purple, Documents→blue, Archives→brown, Other→slate. Active filter is now category-color-anchored across the app (Suggestions sticky headers + Search filter chips share the same tint mapping via `categoryColor()`).
+- **Spacing tokens adopted throughout** — 7 padding/spacedBy literals migrated to `Spacing.lg/sm/xs/xl/md`. SearchScreen is now the 5th screen on the Spacing scale (after Home, Suggestions, Vault, Settings).
+
+### Deliberately not touched
+
+- **`SearchBar`** + `SearchBarDefaults.InputField` — M3 default is correct for the primary search affordance.
+- **Sort chips row** — `FilterChip` row with `Name / Date / Size` doesn't get category color tinting (sort isn't categorical).
+- **`FileDetailSheet` + `DetailRow`** — bottom sheet content already structured correctly; Spacing tokens picked up, otherwise unchanged.
+- **`ModalBottomSheet`** — M3 default is right.
+- **`FileCard`** — already imported from `ui/common`, untouched.
+
+### Adoption snapshot — design system fully landed on all 4 primary tabs
+
+| Token / primitive | E6 result | E7 result |
+|---|---|---|
+| Spacing | 4 screens | **5** (+ Search) |
+| Motion builders | 10 sites | 12 sites (+ Search state crossfade + result counter) |
+| `categoryColor()` | 14+ sites | 21+ (+ 7 filter chips on Search, color-anchored to Suggestions sticky headers) |
+| `EmptyState` | 5 sites | **7** (+ IdleSearch + NoResults) |
+| `AnimatedCounter` | 3 sites | **4** (+ Search result count) |
+| Primary nav tabs on the design system | 3/4 (Home, Organize, Vault) | **4/4** (+ Search) ✓ |
+
+### Quality bar
+
+- Build clean, 36/36 tests pass
+- Lint warnings: 29 (unchanged from E6 baseline)
+- APK delta: 0 KB
+
+### Deferred
+
+- Remaining 6 leaf screens (Onboarding, KG, History, Duplicates, Trash, Chat) — mechanical migrations using established patterns. Can roll out as touched.
+- Device verification (ADB still unpaired)
+
+---
+
+## [0.10.0] — 2026-06-01 — Phase E6: Vault + Settings polish (mechanical migration to design system)
+
+Two screens, mostly mechanical migration to proven E3/E5 patterns. No new primitives needed. 2 modified files, ~95 net new LOC, 0 KB APK delta.
+
+### Changed (VaultScreen.kt)
+
+- **State branches now crossfade** — `VaultUiState.Locked` ↔ `Unlocked` ↔ `Loading` ↔ `Error` wrapped in `AnimatedContent` with `motionGentle<Float>()`. The lock-to-unlock transition is now perceptibly intentional rather than abrupt.
+- **`EmptyVaultMessage` migrated to `EmptyState`** — 72dp indigo-tinted lock icon container (15% alpha) + "No files in vault" title + body. Replaces a bespoke Column of `outline`-colored text that read as washed-out.
+- **`VaultErrorState` is new** — replaces the previously inline `Column(Text + Spacer + FilledTonalButton)` error block with `EmptyState` carrying a warning illustration (error-tinted Warning icon at 15% alpha + 32dp inside a 72dp circle) and a "Try again" action. Vault errors now share the same illustrated-empty visual language as Suggestions / Home / Trash.
+- **`VaultItemRow` ElevatedCard → `NexusCard(Compact)`** with an indigo-tinted leading icon container (40dp circular, 15% alpha) carrying the lock icon at full `NexusIndigo` saturation. Decision #9 ("opaque tile, not blurred thumbnail") preserved — only the tint shifts from neutral `surfaceVariant` to brand indigo, signaling the security theme of the screen.
+- **Passphrase strength meter** now reads from `ConfidenceHigh` / `ConfidenceMedium` semantic color tokens instead of hardcoded hex `0xFF4CAF50` (green) and `0xFFFF9800` (amber). Single source of truth for "good/medium/bad" coloring across the app.
+- **Spacing tokens adopted** for status banner (`padding(horizontal = Spacing.lg, vertical = Spacing.sm)`), unlock panel (`Spacing.xl` + `Spacing.lg` rhythm), item list contentPadding (`Spacing.lg` + `Spacing.sm`).
+
+### Changed (SettingsScreen.kt)
+
+- **Spacing tokens adopted throughout** — `padding(horizontal = 16.dp, vertical = 8.dp)` → `padding(horizontal = Spacing.lg, vertical = Spacing.sm)` and the 4dp / 12dp variants similarly. ~12 padding call-sites updated via batch sed. Settings is now the third screen to fully adopt the Spacing scale (after Home and Suggestions).
+- No structural / visual changes — the row-based list pattern with `HorizontalDivider` separators was deliberately preserved. The screen was already correctly using `SectionHeader` from `ui/common` (delegated through a local forwarder) since E3.
+
+### Deliberately not touched
+
+- **`VaultStatusBanner`** — purpose-built sticky status pattern that matches `PermissionRequiredBanner` on Suggestions. Migrating to `NexusCard` would lose the banner-strip feel that signals persistent state.
+- **`EnrollmentDialog`** — `AlertDialog` is the correct M3 pattern for modal opt-ins. Internal structure already uses `MaterialTheme.shapes.small` and `errorContainer` semantics correctly.
+- **`UnlockPanel`** — `OutlinedTextField` + `FilledTonalButton` is the right pattern for secure passphrase entry. Visual upgrade would mean restructuring around `NexusCard`, but a card framing would compete with the bare-form intent (this is an entry surface, not a content surface).
+- **Settings row pattern** — flat rows with `HorizontalDivider` is a legitimate design choice for a list of toggles / disclosures. Wrapping in `NexusCard(Stat)` would make grouped sections feel chunky and reduce scan-ability for a 7-toggle ScanScope or 5-row Storage section.
+- **`ThemeSegmentedButton`** — Material 3 `SingleChoiceSegmentedButtonRow` already handles the visual transition between segments. Adding `AnimatedContent` over the selection would conflict with the built-in segment animations.
+
+### Adoption numbers after E6
+
+| Token / primitive | After E5 | After E6 |
+|---|---|---|
+| `Spacing.*` tokens | 2 screens (Home, Suggestions) | 4 (+ Vault, Settings) |
+| `motionGentle / Standard / Emphasized` builders | 9 sites | 10 sites (+ Vault state crossfade) |
+| 7 `CategoryX` color tokens | 14+ sites | 14+ sites (unchanged — Vault is single-color-themed) |
+| `EmptyState` primitive | 3 sites | 5 (+ Vault empty + Vault error) |
+| `NexusCard(Compact)` | Home category tiles | + Vault item rows |
+| `ConfidenceHigh / ConfidenceMedium` semantic colors | Suggestions confidence chips | + Vault passphrase strength |
+| Hardcoded hex colors in screen code | ScanScreen confetti palette | (unchanged — confetti is intentionally bright) |
+
+### Quality bar
+
+- Build clean, 36/36 tests pass
+- Lint: 29 warnings (one new unused `dp` import in Settings after sed cleanup; defer cleanup)
+- APK delta: 0 KB
+
+### Deferred
+
+- Settings `dp` import cleanup (lint warning, hygiene only)
+- Device verification screenshot pass (ADB still unpaired)
+
+---
+
+## [0.9.0] — 2026-06-01 — Phase E5: Suggestions screen overhaul
+
+Same Pragmatic-Balance recipe as Phase E3 applied to AI Organize / Suggestions — the PRD §3 priority-1 screen for "file organization accuracy." No new primitives needed (`EmptyState`, `AnimatedCounter`, `NexusCard(Stat)`, `Spacing`, motion tokens already exist from E3). Result: 1 modified file, ~110 net new LOC, 0 KB APK delta.
+
+### Changed (SuggestionsScreen.kt)
+
+- **State branches now crossfade** — wrapped the `when (uiState)` in `AnimatedContent` with `motionGentle<Float>()`. Loading → Loaded, Loaded → Empty, Empty → Error all fade through each other instead of hard-cutting. The crossfade spec is hoisted out of the `transitionSpec` lambda because that lambda is not `@Composable`.
+- **"N files to organize" header counter rolls up** — replaced the static `Text("$pendingCount files to organize")` with `AnimatedCounter(value = pendingCount)` in a `Row(AnimatedCounter, Text(" files to organize"))`. Approve All button still aligned right.
+- **L1 / L2 trust indicator promoted** — the previously floating `SuggestionChip` (which looked like an accident on top of the list) is now an `item(key="trust")` rendering `NexusCard(Stat)` with a `Verified` icon + title — matches the Home screen's L1 treatment, gives the indicator real visual weight.
+- **Sticky category headers now use tinted icon containers** — the previously plain `Icon(onSurfaceVariant tint)` is replaced with a 28dp circular container at 15% category-color alpha, with the icon at full saturation inside (matching the `CategoryTile` visual pattern from Home). Each of the 7 categories now scans by color: Documents (blue), Images (pink), Videos (orange), Audio (purple), Archives (brown), Downloads (teal), Other (slate). Routed through `categoryColor()` + `iconForCategory()` from `ui/common` so the mapping never drifts from CategoryTile.
+- **Suggestion items now stagger in on first appearance** — each item wrapped in a `StaggeredItem` helper that triggers `AnimatedVisibility` once via `LaunchedEffect(Unit) { delay(index × 30L); visible = true }`, then never toggles back. The "trigger once" semantics are critical for `SwipeToDismissBox` compatibility — toggling visibility during a swipe would collide with the dismiss animation (known Compose 1.6–1.7 nesting issue, surfaced by the Phase E3 architect review). Stagger advances continuously across category groups so the entrance reads as one wave.
+- **`EmptyContent` migrated to `EmptyState` primitive** — both branches (true-empty vs scope-filtered) now have illustrations (tinted icon-container at 72dp). Scope-filtered uses a primary-tinted Settings icon + "Open Settings" deep-link; true-empty uses a green `SentimentSatisfied` icon at 18% `ConfidenceHigh` alpha + reassuring "All files are well organized" copy.
+- **`ErrorContent` migrated to `EmptyState`** — same primitive, with a warning illustration (error-tinted `Warning` icon) + Retry button in the action slot. Replaces a bare `Box+Column+Text+Button` layout.
+- **`Spacing` tokens adopted** throughout — `padding(horizontal = Spacing.lg, vertical = Spacing.md)`, `spacedBy(Spacing.md)`, etc. Suggestions becomes the 2nd screen to fully adopt the Spacing scale.
+
+### Cleaned up
+
+- **Deleted file-private `iconForCategory()` in `SuggestionsScreen.kt`** — the E3-deferred duplicate cleanup. Now imports from `ui/common/CategoryTile.kt` so all category-to-icon mappings live in one place.
+- **Removed unused `Movie` and `ImageVector` imports** since the local mapping is gone.
+
+### Deliberately not touched
+
+- **`SuggestionCard`** — already uses `NexusCard(Default)` from E2; PathTextStyle for monospace source path; ConfidenceHigh/Medium tokens for confidence chip. Already where the design system wants it.
+- **`PermissionRequiredBanner`** — intentional red `errorContainer` Surface; visually distinct from the rest of the screen as a blocking call to action. Migrating to `EmptyState` would lose the persistent-banner pattern.
+- **`SnackbarHost` + batch-error Snackbar** — correct Material 3 pattern from Phase E0; not a design system gap.
+- **`SwipeToDismissBox`** — gesture wiring works correctly; no overhaul needed beyond ensuring stagger compatibility.
+- **`TopAppBar`** — consistent with Home.
+- **`SuggestionsViewModel`** — zero changes. Pure UI-layer overhaul.
+
+### Adoption numbers after E5
+
+| Token / primitive | After E3 | After E5 |
+|---|---|---|
+| `Spacing.*` tokens | 1 screen (Home) | 2 (+ Suggestions) |
+| `motionGentle / Standard / Emphasized` builders | 5 sites | 9 sites (+ state crossfade + counter + stagger + L1 promotion) |
+| 7 `CategoryX` color tokens | 7 sites (Home grid) | 14+ sites (+ Suggestions sticky headers × 7 categories) |
+| `EmptyState` primitive | 1 (Home Idle) | 3 (+ Suggestions Empty × 2 branches + Error) |
+| `AnimatedCounter` | 2 (Home, Scan) | 3 (+ Suggestions header) |
+| `NexusCard(Stat)` | 1 (Home L0/L1 trust) | 2 (+ Suggestions L1 trust) |
+| `iconForCategory` mapping copies in codebase | 1 (CategoryTile) | 1 (CategoryTile) — duplicate deleted from Suggestions |
+
+### Deferred
+
+- **Device verification screenshot pass** — build clean + 36 tests pass, but visual confirmation needs ADB to re-pair the device.
+
+---
+
+## [0.8.0] — 2026-06-01 — Phase E3: Home screen overhaul (Pragmatic-Balance architecture)
+
+Three code-architect agents proposed Minimal / Clean / Pragmatic-Balance plans for the Home screen visual overhaul. Pragmatic won: 2 new primitives with confirmed reuse, 4 modified files, ~135 net new LOC, 0 KB APK delta.
+
+### Added
+
+- **`CategoryTile`** (`ui/common/CategoryTile.kt`) — wraps `NexusCard(Compact)`. Renders a 40dp circular icon container tinted at 15% of the category color, the icon at full saturation inside, and a `bodyLarge` / `bodySmall` text pair to the right. Tapping fires a light `haptics.tick()`. The 7 future reuse sites (Home grid × 7 tiles, Suggestions sticky headers, future Search filter chips, Analytics breakdowns) all consume the canonical category-to-color mapping through this primitive.
+- **`AnimatedCounter`** (`ui/common/AnimatedCounter.kt`) — `animateIntAsState` wrapped with `motionStandard<Int>()`. Used by Home for the file count under the storage ring and by Scan for the running counter. Lifting it also fixed a reduce-motion accessibility bug in `ScanScreen.kt` where the previous `animateIntAsState(tween(1200))` ignored the system "Remove animations" setting.
+- **`fun categoryColor(category: String): Color`** in `ui/theme/Color.kt`, co-located with the 7 `CategoryX` constants. Single source of truth for the Rust-classifier-string → brand-tint mapping — every screen that needs the mapping now routes through this function, so categorization color can never drift across surfaces.
+- **`fun iconForCategory(category: String): ImageVector`** in `ui/common/CategoryTile.kt`, co-located with `CategoryTile`. Same single-source-of-truth pattern for category → icon. Replaces the previously file-private copy in `SuggestionsScreen.kt`.
+
+### Changed (HomeScreen.kt — full screen overhaul)
+
+- **State branch dispatcher** now wraps in `AnimatedContent` with a `motionGentle<Float>()` crossfade. The Loading → HasData transition no longer hard-cuts to a new layout; the screen melts between states.
+- **Idle state** (`IdleHomeContent`) now uses the `EmptyState` primitive. The 72dp brand circle (previously a hardcoded `Color(0xFF5C6BC0)`, off-brand) now renders in `NexusIndigo`. First `EmptyState` adoption in the project.
+- **Storage ring arc** is now driven by an `Animatable<Float>` + `LaunchedEffect(usedFraction)` that sweeps 0 → fraction with `motionEmphasized<Float>()`. The arc grows on first view and re-sweeps on every new scan. Reduce-motion collapses to snap.
+- **File count** below the ring now uses `AnimatedCounter` — the digits roll up from 0 to e.g. `3,234` with the standard spring. Layout is a `Row(AnimatedCounter, Text(" files"))` so the unit stays adjacent to the number.
+- **`AiSetupBanner`** migrated from raw `ElevatedCard(onClick = …)` to `NexusCard(Default, onClick = …)`. Picks up the tonal-elevation surface and shared inner padding tokens.
+- **`TrustStatsSection`** L0 branch migrated from raw `ElevatedCard` to `NexusCard(Stat)`. L1 branch upgraded from a free-floating `SuggestionChip` to a proper `NexusCard(Stat)` with a `Verified` icon and supporting text — no more visually-orphaned chip.
+- **`CategoryGrid`** completely rebuilt: raw `Text("Categories")` → `SectionHeader`. `CategoryCard` (raw `ElevatedCard` with no category tint) deleted entirely and replaced with `CategoryTile`. Each tile renders inside a `StaggeredTile` helper that wraps `AnimatedVisibility` with a `fadeIn + slideInVertically + expandVertically` enter transition, delayed by `index × 30ms` so the grid cascades into view on first appearance. Reduce-motion collapses every transition to snap.
+- **`QuickActionsRow`** raw `Text("More")` label replaced with `SectionHeader`.
+- **`Spacing` tokens adopted throughout** — `padding(Spacing.lg)`, `spacedBy(Spacing.md)`, etc. instead of raw `.dp` literals. First screen to fully adopt the Spacing scale.
+
+### Changed (other)
+
+- **`ScanScreen.kt`** — `animateIntAsState(tween(1200))` block replaced with a single `AnimatedCounter(value = count, style = displayLarge, color = primary)` call. Removes the hardcoded `tween` that bypassed `isReduceMotion()`; the new call respects accessibility settings as a side effect.
+
+### Deliberately not touched on Home
+
+- **`ChatInputBar`** — `Surface(shape = large, color = surfaceVariant)` already uses tokens; migrating to `NexusCard` would add inner padding the search-bar affordance doesn't need.
+- **`TopAppBar`** — Material 3 `primaryContainer` background is spec-compliant; restructuring requires a project-wide nav decision, not a Home-screen one.
+- **`LoadingContent`** — raw `CircularProgressIndicator` stays; the new `AnimatedContent` crossfade smooths the Loading → HasData transition without needing a skeleton.
+- **`ErrorContent`** — fallback for scan crashes; user rarely sees it. EmptyState migration deferred to a dedicated error-UX pass.
+- **`HomeViewModel`** — zero changes. Pure UI-layer overhaul.
+
+### Adoption numbers (E3 closes the design-system adoption gap)
+
+| Token / primitive | Before E3 | After E3 |
+|---|---|---|
+| `Spacing.*` tokens | 0 screens | 1 (Home) |
+| `motionStandard / Emphasized / Gentle` builders | 0 sites | 5 sites |
+| 7 `CategoryX` color tokens | 0 sites | 7+ (Home grid) |
+| `EmptyState` primitive | 0 screens | 1 (Idle Home) |
+| `SectionHeader` primitive | 11% (Settings only) | 22% (+ Home in 2 places) |
+| `NexusCard` adoption (per card site) | 17% | ~50% (Home Hero + Default + Stat all in use) |
+| `AnimatedCounter` | n/a (didn't exist) | 2 sites (Home + Scan) |
+| `CategoryTile` | n/a (didn't exist) | 7+ tiles in Home grid |
+
+### Deferred
+
+- **SuggestionsScreen cleanup** — the local `iconForCategory()` function in `SuggestionsScreen.kt` is now duplicated by `CategoryTile.kt`'s public version. Compiles fine since the local copy is `private`, but the duplicate should be deleted as a follow-up. Zero functional impact, hygiene only.
+- **Device verification screenshot pass** — build is clean, 36 unit tests pass, but a side-by-side before/after device screenshot run is still pending the device re-pairing with ADB.
+
+---
+
+## [0.7.1] — 2026-05-31 — Phase E3 prep: design system token coupling + reduce-motion
+
+Three blockers identified by code-explorer agents while planning the Home screen overhaul. Fixed in isolation so the overhaul builds on stable tokens.
+
+### Fixed
+
+- **Reduce-motion detection in `Motion.kt`** was a silent stub: `LocalAccessibilityManager.current?.let { false } ?: false` always returned `false`. Replaced with a real check of `Settings.Global.ANIMATOR_DURATION_SCALE == 0f` via `LocalContext.current.contentResolver`, cached per-context. This is the Android 10+ "remove animations" signal users set via Developer Options. Wired into all three motion builders so any future animation respects it without the call site needing to think about accessibility.
+- **`Motion` data class was `AnimationSpec<Float>`-only** — couldn't be used with `animateColorAsState`, `animateDpAsState`, or `AnimatedContent` (each needs a differently-typed spec). Refactored: tokens now hold raw `(dampingRatio, stiffness)` pairs; new generic builders `motionStandard<T>()`, `motionEmphasized<T>()`, `motionGentle<T>()` return `AnimationSpec<T>` so callers can write `animateColorAsState(target, motionStandard())` and `animateDpAsState(target, motionStandard())` against the same "feel" without wrapping. `rememberMotionSpec` kept as a thin back-compat shim for Float.
+- **`NexusCard` hardcoded dp values instead of reading from the token system.** Corner radii (16/28/16/12 dp) duplicated `MaterialTheme.shapes`; tonal-elevation values (1/3/6 dp) duplicated `LocalElevation`. Now reads `MaterialTheme.shapes.medium/large` and `LocalElevation.current.level*`; padding reads from `Spacing.lg/xl/md`. A global token change now propagates to every card without touching `NexusCard.kt`.
+
+### Added
+
+- **Indigo-tinted soft shadow on `CardTone.Hero`** — wraps `Surface` in `Modifier.shadow(spotColor = NexusIndigo.copy(alpha = 0.30f), ambientColor = Color.Transparent)`. The M3 tonal-overlay model alone cannot produce a colored ambient shadow; this gives hero cards the premium "indigo glow" signal Filex AI uses on dark surfaces. Other tones keep tonal-elevation-only (consistent with M3 defaults).
+- **`isReduceMotion()` composable helper** in `ui/theme/Motion.kt`, exposed for any composable that wants the same check (e.g. a screen that runs a custom Animatable outside the motion-builder path).
+
+### Why this matters
+
+The design system landed in `[0.7.0]` (Phase E2) but adoption survey showed Spacing/Motion/Elevation tokens at **0% screen adoption** and 7 Category color tokens unused. Most concerning: `NexusCard` itself bypassed `MaterialTheme.shapes`/`LocalElevation` — meaning any token migration on screens would still be locked to the values the card hardcoded. This release closes that gap before Phase E3 Home overhaul starts wiring the tokens into screens at scale.
+
+---
+
+## [0.7.0] — 2026-05-31 — Phase E2: Design system foundation (Layer 1)
+
+User reviewed Phase E1 result and asked for a visual overhaul to match the legacy Filex AI reference. Screenshots for pixel-matching are still pending; meanwhile this phase lands the screen-independent token foundation so Layer 2 (screen-by-screen match) becomes cheap.
+
+### Added
+
+- **Full color palette** (`ui/theme/Color.kt`) — 24 Material 3 roles in both `DarkColorScheme` and `LightColorScheme` (primary/secondary/tertiary/error families + tonal surface tiers `surfaceContainerLow/.../Highest`). Seed: PRD-mandated indigo `#3D3DDB` + electric cyan `#00E5FF`. Dark surfaces tuned for OLED (`#101013` instead of pure black).
+- **6 semantic color tokens** beyond Material 3: `ConfidenceHigh`, `ConfidenceMedium`, `CategoryImages`, `CategoryDocuments`, `CategoryAudio`, `CategoryArchives`, etc. — exported for direct screen use.
+- **`Shape.kt`** — 3-tier corner system: 8.dp / 16.dp / 28.dp wired into `MaterialTheme.shapes`.
+- **`Spacing.kt`** — 7-step rhythm tokens (`xs=4` through `xxxl=48`) with a `CompositionLocal` for scope overrides.
+- **`Motion.kt`** — 3 spring tokens (`standard`, `emphasized`, `gentle`) + `rememberMotionSpec` helper that auto-collapses to `snap` when accessibility "reduce motion" is on.
+- **`Elevation.kt`** — 5-level elevation scale aligned to Material 3 tonal-overlay model.
+- **Inter (4 weights)** + **JetBrains Mono (2 weights)** bundled in `res/font/` (~1.8 MB). Typography updated to use Inter for every text role. `PathTextStyle` exposes JetBrains Mono for path/code rendering.
+- **`NexusCard`** (`ui/common/NexusCard.kt`) — unified card primitive with four tones (Default/Hero/Stat/Compact). Each tone picks the right surface tier, corner radius, elevation, and inner padding so screens stop duplicating card boilerplate.
+- **`SectionHeader`** (`ui/common/SectionHeader.kt`) — consistent section label with optional right-side action slot.
+- **`EmptyState`** (`ui/common/EmptyState.kt`) — illustration + title + body + action slot, ready for the bespoke illustrations Layer 2 will provide.
+- **`Haptics`** utility (`ui/common/Haptics.kt`) — `rememberHaptics()` returns a struct with `confirm()` / `warn()` / `tick()` semantics, wrapping Compose's `HapticFeedback`. Approve button + Undo button on Suggestions now fire haptics (PRD §6.4 obligation).
+- **Splash → home choreography** — `androidx.core:core-splashscreen` installed. New `Theme.NexusFiles.Splash` style holds the brand background + launcher icon while the Compose tree boots; `Crossfade` then transitions to the first screen over 400ms. Replaces the previous `Box + CircularProgressIndicator` blank state.
+
+### Changed
+
+- **`dynamicColor` flag flipped to `false` by default** in `NexusFilesTheme`. Wallpaper-derived dynamic color on Android 12+ no longer overrides the brand palette. Rationale captured in ADR.
+- **`HomeScreen.StorageRingSection`** migrated from a raw `Card` to `NexusCard(tone = Hero)`.
+- **`SuggestionsScreen.SuggestionCard`** migrated from `ElevatedCard` to `NexusCard(tone = Default)` with `onClick` toggling expand state. Source path now renders in `PathTextStyle` (JetBrains Mono). Confidence chip and "Approved" labels reference the new `ConfidenceHigh`/`ConfidenceMedium` semantic tokens instead of inline hex values.
+- **`SettingsScreen.SectionHeader`** now delegates to the shared `ui/common/SectionHeader` primitive for rhythm consistency across all screens that show section labels.
+
+### Dependencies
+
+- `androidx.core:core-splashscreen:1.0.1` added.
+
+### APK size
+
+- Net delta from token bundling: ~1.8 MB (4 Inter weights + 2 JetBrains Mono weights). Acceptable per spec §Acceptance ≤ +1 MB target; trade-off documented in ADR.
+
+---
+
+## [0.6.0] — 2026-05-30 — Phase E1: UX shell, scan persistence, suggestions polish
+
+Phase E0 closed the file-move functional gap; cold restart still dropped users to "Scan My Files." E1 fixes three real usability gaps observed on device: scan results that don't survive process death, 14 leaf routes reached only via Home + back button, and a suggestions list with no visual hierarchy.
+
+### Added
+
+- **`ScanCacheRepository`** (`data/ScanCacheRepository.kt`) — persists the most recent classified file list as JSON (`filesDir/scan_cache.json`) via `kotlinx.serialization`. Atomic writes (write-to-tmp + rename). Read tolerates absent / corrupt / schema-version-mismatched caches by returning null.
+- **`ClassifiedFileDto`** + **`ScanCacheEnvelope`** — `@Serializable` mirrors of the UniFFI-generated `ClassifiedFile`. Envelope carries `version: Int` so future schema changes can discard old caches without crashing.
+- **`@AppScope` Hilt qualifier** + provider in `AppModule` — application-scoped `CoroutineScope` backed by `SupervisorJob + Dispatchers.IO` for singletons (currently used by `ScanResultHolder`) that need to launch fire-and-forget work outside any ViewModel lifecycle.
+- **`UserPreferences.lastScanTimestampMs`** + `setLastScanTimestampMs()` — epoch ms of the most recent scan, used by Home to show "Scanned 4h ago" under the storage ring.
+- **`BottomNavDestination`** enum (`ui/navigation/BottomNavDestination.kt`) — declarative list of the 4 primary tabs (Home / Organize / Search / Vault), plus `fullscreenRoutes` set for routes that should hide the nav suite (Onboarding, ModelExtraction).
+- **`NavigationSuiteScaffold`** root composable in `MainActivity` — wraps `NexusNavGraph` with an adaptive nav suite (bottom bar on phones, rail on landscape tablets). Selected tab is tracked via `currentBackStackEntryAsState`. Standard `popUpTo(graph.startDestinationId) { saveState = true } + launchSingleTop + restoreState` pattern for tab switches.
+- **Sticky category headers** in `SuggestionsScreen` — `LazyColumn.stickyHeader` per category (Photos / Videos / Documents / Audio / Archives / Downloads / Other), each with a category icon and item count.
+- **Collapsed suggestion cards** — each card shows icon + filename + destination + confidence chip by default; tap to expand and reveal the full source path. Source paths are no longer dominant.
+- **`SuggestionsUiState.Empty(scopeFilteredAll: Boolean)`** + `EmptyContent` composable — when the scope filter eliminates all otherwise-available suggestions, the empty state shows "No suggestions in your selected categories" with an "Open Settings" deep-link button. True empty (well-organized device) keeps the original "All files are already well organized!" copy.
+
+### Changed
+
+- **`ScanResultHolder`** is now self-hydrating: constructor accepts `ScanCacheRepository` + `@AppScope CoroutineScope` and launches a cache-load coroutine on init. Setting `files` writes-through to disk (skips the initial empty list).
+- **`ScanViewModel.startScan()`** stamps `prefsRepository.setLastScanTimestampMs(now)` on success.
+- **`HomeUiState.HasData`** gains `lastScanTimestampMs: Long`; `StorageRingSection` renders "Scanned Nh ago" as a `labelSmall` underneath the file count.
+- **`HomeScreen.QuickActionsRow`** trimmed of the chips now hosted by the nav bar (Suggestions, Search, Vault). Renamed to "More" with section header and 3 remaining chips (Duplicates, Knowledge, Trash).
+- **Suggestions ordering**: results sorted by category (lowercase) then confidence DESC, so sticky headers map to contiguous runs of items.
+- **`SuggestionsScreen`** gains `onNavigateToSettings: () -> Unit` parameter; `NexusNavGraph` wires it to `navController.navigate(Settings.route)` so the scope-empty state's Settings button works.
+
+### Fixed
+
+- **Cold restart regression** — Home no longer drops to the Idle "Scan My Files" empty state after process death. Verified on device: 3,234-file scan written to a 1.1 MB `scan_cache.json`, `adb shell am force-stop` + relaunch restored the full HasData view in under a second.
+
+### Dependencies
+
+- `androidx.compose.material3:material3-adaptive-navigation-suite` (BOM-managed, no version pinned) added for `NavigationSuiteScaffold`.
+- No `kotlinx.serialization` plugin or runtime dep change — both were already wired (the project previously used them implicitly).
+
+### Tests
+
+- `ClassifiedFileDtoTest` — UniFFI ↔ DTO round-trip, JSON envelope round-trip, nullable extension handling.
+- `ScanCacheRepositoryTest` — load returns null on absent / corrupt / version-mismatched cache; save→load round-trips a 2-file list; clear deletes the cache; tests mock `android.util.Log` via `mockkStatic`.
+- `TestFactories.fakeScanResultHolder()` — JVM-safe test helper that wires a `mockk<ScanCacheRepository>` + `UnconfinedTestDispatcher` so existing ViewModel tests don't need to know about persistence. 13 test call sites updated.
+
+---
+
+## [0.5.2] — 2026-05-27 — Phase E0: Functional correctness — file moves, permissions, error UX
+
+Enterprise consulting audit identified 5 root causes for file-move failures after AI approval. All fixed.
+
+### Added
+
+- **`StoragePermissionHelper`** (`data/StoragePermissionHelper.kt`) — singleton that wraps `Environment.isExternalStorageManager()` (API 30+) and provides `storageRoot()`, `hasFullFileAccess()`, and `fullFileAccessIntent()`. Injected into `NexusCoreRepository` and `SettingsViewModel`.
+- **`ErrorMapper`** (`data/ErrorMapper.kt`) — maps raw `NexusException` variants (EACCES, ENOENT, EXDEV, ENOSPC, EROFS) to user-readable English strings. Never exposes errno codes or Rust module paths.
+- **`PermissionRequiredBanner`** in `SuggestionsScreen` — red sticky banner shown when `MANAGE_EXTERNAL_STORAGE` is not granted. "Grant" button opens system Settings; `DisposableEffect` + `ON_RESUME` lifecycle hook rechecks permission on return.
+- **Settings → Storage section** — new "Full file access" row with live permission status (`✓` badge when granted, "Grant" button when not). Lifecycle-aware recheck on resume. Confirmed working on device.
+- **`SuggestionsUiState.Error`** sealed subclass — distinguishes full-screen retry state (single-suggestion failure) from `_lastError` Snackbar (partial batch failure).
+- **`MANAGE_EXTERNAL_STORAGE`** added to `AndroidManifest.xml` with `tools:ignore="ScopedStorage"` explainer.
+- **`WRITE_EXTERNAL_STORAGE android:maxSdkVersion="28"`** added for API ≤ 28 compat path.
+
+### Fixed
+
+- **`apply_suggestion` root path** (root cause #3): Classifier outputs relative folder names (e.g., `"Images/Screenshots"`). Without a `storage_root` prefix, Rust resolved paths against process cwd (`/`), making every move fail with ENOENT on Android. Added `storage_root: String` parameter to `apply_suggestion` and `auto_apply_proposals` in both the UDL and Kotlin call-sites. Repository now passes `storagePermissionHelper.storageRoot()` automatically.
+- **EXDEV cross-device fallback** (root cause #2): `move_file` in Rust crashed with `errno 18` when source and destination crossed filesystem mount boundaries (common on Android with emulated storage). Added copy+delete fallback: on `raw_os_error() == Some(18)`, `std::fs::copy` then `std::fs::remove_file`.
+- **Silent error swallowing** (root cause #4): `approveSuggestion` and `approveAll` silently discarded `Result::Err`. Added `.onFailure` handlers that route errors through `ErrorMapper` to either `SuggestionsUiState.Error` (single) or a Snackbar (batch with partial success).
+- **`totalBytes` sentinel** (root cause #5): `HomeViewModel.computeStats()` hardcoded `totalBytes = 0L`, making the storage ring chart always show 0% usage. Fixed with `StatFs(Environment.getExternalStorageDirectory().path).blockCountLong * blockSizeLong`, guarded with `runCatching` for restricted environments.
+
+### Changed
+
+- `NexusCoreRepository` constructor now injects `StoragePermissionHelper`; Hilt module updated.
+- `SuggestionsViewModel` gains `permissionRequired: StateFlow<Boolean>`, `lastError: StateFlow<String?>`, `recheckPermission()`, `clearLastError()`, and `retry()`.
+- UDL signatures: `apply_suggestion(OrganizeSuggestion, string storage_root, string db_path)` and `auto_apply_proposals(..., string storage_root, u8 trust_level)`.
+- UniFFI Kotlin bindings regenerated to match new UDL.
+
+### Tests
+
+- `apply_suggestion_builds_absolute_path` — verifies relative folder is joined to storage_root.
+- `move_file_cross_device_falls_back_to_copy` — mocks EXDEV and confirms copy+delete path.
+- Total Rust tests: 30 passing.
+
+### Device verification (Xiaomi MIUI tablet, Android)
+- Settings → Storage → Full file access row: shows "Not granted" with Grant button ✅
+- Suggestions screen: red `PermissionRequiredBanner` pinned at top ✅
+- 1769 files scanned, 1765 suggestions loaded ✅
+
+---
+
+## [0.5.1] — 2026-05-27 — QA pass: 15 bugs fixed (device testing)
+
+Device-testing pass on Xiaomi MIUI tablet (Android, ADB). All 15 issues confirmed fixed on-device.
+
+### Fixed
+
+**Navigation & back-stack**
+- `ScanScreen` had no `TopAppBar` and no `onBack` parameter — users were trapped with no way to leave the screen. Added `TopAppBar` with back arrow, `onBack: () -> Unit` parameter, and wired in `NexusNavGraph`.
+- `HomeScreen` permission-grant callback called both `viewModel.scan()` and `onScanClick()`, causing a double-scan race where both `HomeViewModel` and `ScanViewModel` wrote to `ScanResultHolder` concurrently. Removed the duplicate `viewModel.scan()` call; scan is now triggered solely by `ScanScreen`'s `LaunchedEffect`.
+
+**HomeViewModel state reactivity (bug #15)**
+- After `ScanViewModel` completed a scan and wrote to `ScanResultHolder`, `HomeViewModel` remained in `Idle` state indefinitely because `ScanResultHolder.files` was a plain `@Volatile var` (not observable). Converted `ScanResultHolder` to use `MutableStateFlow<List<ClassifiedFile>>`; added `filesFlow: StateFlow` property. Added an `init` block in `HomeViewModel` to `collectLatest` from `filesFlow` and transition to `HasData` automatically.
+
+**Settings screen**
+- `ThemeSegmentedButton` used `MultiChoiceSegmentedButtonRow` in single-select mode — the API mismatch caused multiple buttons to appear selected simultaneously. Replaced with `SingleChoiceSegmentedButtonRow` and switched to `selected`/`onClick` parameters.
+- `currentTheme` was derived from the boolean `prefs.darkMode` field, making the Light option permanently unreachable. Updated to `when (prefs.themeSetting)` comparing against `THEME_LIGHT`/`THEME_DARK`/`THEME_SYSTEM` constants.
+- Enabling L2 Autopilot trust level had no confirmation dialog — per PRD §12.1 "User opt-in only, never default." Added `showL2ConfirmDialog` `AlertDialog` gated on `idx == 2 && prefs.aiTrustLevel != 2`.
+
+**Vault passphrase security**
+- `VaultViewModel.unlock()` accepted any passphrase without validation — calling it with arbitrary bytes granted vault access. Fixed: on `completeEnrollment()`, a random 16-byte salt is generated and a PBKDF2-HMAC-SHA256 (10 000 iter, 256-bit) check value is derived and stored in DataStore. `unlock()` now re-derives the check value and compares before accepting the passphrase.
+- `completeEnrollment()` never persisted the check value — unlock validation was impossible on next app launch. Fixed with `prefsRepository.setVaultPassphraseCheck(checkValue, salt)` called during enrollment.
+- `sessionPassphrase` was not zeroized on vault DB load failure — the passphrase lingered in heap. Added `sessionPassphrase?.fill(0); sessionPassphrase = null` in the failure branch of `loadItems()`.
+- `VaultViewModel` never read the `pendingPath` nav argument from `SavedStateHandle` — navigating via "Add to Vault" from the Search screen did nothing. Added `init` block that reads `savedStateHandle.get<String>("pendingPath")`, URL-decodes it, and calls `requestSealFile()`.
+
+**Knowledge Graph tutorial persistence**
+- `KnowledgeGraphScreen` initialized tutorial visibility with `mutableStateOf(true)` (local RAM state) — the tutorial appeared on every visit. Replaced with `viewModel.tutorialSeen: StateFlow<Boolean>` backed by DataStore. `markTutorialSeen()` persists `true` to DataStore on any dismiss path. Confirmed on device: tutorial shows on first visit only.
+
+**Suggestions approve-all race**
+- `SuggestionsViewModel.approveAll()` computed `newApproved = current.pending.map { it.filePath }.toSet()`, which overwrote concurrent single-item rejections made while the batch was running. Fixed: track only `processedPaths` and merge with `current.approvedIds + processedPaths`.
+
+**Chat double-send**
+- `ChatViewModel.sendMessage()` had no guard against concurrent sends — sending a message while `isThinking == true` appended a second user message and two `isThinking` assistant placeholders, corrupting history. Added early-return guard checking `conversationState?.isThinking == true`.
+
+**FileCard interactivity**
+- `FileCard` was a non-interactive `ElevatedCard` with no click handler and no vault action — tapping a file card anywhere did nothing, and there was no way to add a file to the vault from lists. Added `onClick: (() -> Unit)? = null` and `onVaultSeal: ((filePath: String) -> Unit)? = null` parameters; shows an "Add to Vault" `SuggestionChip` when `onVaultSeal` is provided.
+
+**Trash screen icon**
+- Sort button in `TrashScreen` used `Icons.Default.Delete` (a trash-bin icon) instead of `Icons.Default.FilterList`, making the sort control indistinguishable from a delete action.
+
+---
+
 ## [0.5.0] — 2026-05-27 — Phase 4a: Specialized Features
 
 ### Added

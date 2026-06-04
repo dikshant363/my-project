@@ -1,5 +1,6 @@
 package com.nexusfiles.app.ui.navigation
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -60,21 +61,19 @@ fun NexusNavGraph(
         composable(NexusRoute.Home.route) {
             HomeScreen(
                 onScanClick = { navController.navigate(NexusRoute.Scan.route) },
-                onSuggestionsClick = { navController.navigate(NexusRoute.Suggestions.route) },
-                onSearchClick = { navController.navigate(NexusRoute.Search.route) },
                 onDuplicatesClick = { navController.navigate(NexusRoute.Duplicates.route) },
                 onHistoryClick = { navController.navigate(NexusRoute.History.route) },
                 onSettingsClick = { navController.navigate(NexusRoute.Settings.route) },
                 onAiSetupClick = { navController.navigate(NexusRoute.ModelSetup.route) },
                 onChatClick = { navController.navigate(NexusRoute.Chat.route) },
                 onKgClick = { navController.navigate(NexusRoute.KnowledgeGraph.route) },
-                onVaultClick = { navController.navigate(NexusRoute.Vault.route) },
                 onTrashClick = { navController.navigate(NexusRoute.Trash.route) },
             )
         }
 
         composable(NexusRoute.Scan.route) {
             ScanScreen(
+                onBack = { navController.popBackStack() },
                 onSuggestionsReady = {
                     navController.navigate(NexusRoute.Suggestions.route)
                 },
@@ -84,12 +83,19 @@ fun NexusNavGraph(
         composable(NexusRoute.Suggestions.route) {
             SuggestionsScreen(
                 onBack = { navController.popBackStack() },
+                onNavigateToSettings = { navController.navigate(NexusRoute.Settings.route) },
             )
         }
 
         composable(NexusRoute.Search.route) {
             SearchScreen(
                 onBack = { navController.popBackStack() },
+                // Seal a file from the search results: navigate to Vault with the path
+                // encoded as a query-parameter so VaultViewModel can initiate enrollment.
+                onVaultSeal = { filePath ->
+                    val encoded = Uri.encode(filePath)
+                    navController.navigate("${NexusRoute.Vault.route}?pendingPath=$encoded")
+                },
             )
         }
 
@@ -135,7 +141,8 @@ fun NexusNavGraph(
             KnowledgeGraphScreen(onBack = { navController.popBackStack() })
         }
 
-        composable(NexusRoute.Vault.route) {
+        // Vault route supports an optional pendingPath query-param for "Add to Vault" flows.
+        composable("${NexusRoute.Vault.route}?pendingPath={pendingPath}") {
             VaultScreen(onBack = { navController.popBackStack() })
         }
 

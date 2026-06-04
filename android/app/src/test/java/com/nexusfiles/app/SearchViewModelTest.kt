@@ -51,7 +51,7 @@ class SearchViewModelTest {
     @Test
     fun `ScanResultHolder has 5 files — all returned when query is blank`() = runTest {
         val files = List(5) { makeFile("file$it.jpg") }
-        val holder = ScanResultHolder().apply { this.files = files }
+        val holder = fakeScanResultHolder().apply { this.files = files }
         val repository: NexusCoreRepository = mockk()
         // searchFiles not called for blank query
         coEvery { repository.searchFiles(any(), any(), any()) } coAnswers { emptyList() }
@@ -66,7 +66,7 @@ class SearchViewModelTest {
     fun `setQuery('photo') — searchFiles called with that query`() = runTest {
         val files = List(5) { makeFile("file$it.jpg") }
         val photoFiles = listOf(makeFile("photo_001.jpg"))
-        val holder = ScanResultHolder().apply { this.files = files }
+        val holder = fakeScanResultHolder().apply { this.files = files }
         val repository: NexusCoreRepository = mockk()
         // Register specific matcher LAST so MockK checks it first.
         coEvery { repository.searchFiles(any(), any(), any()) } coAnswers { emptyList() }
@@ -90,7 +90,7 @@ class SearchViewModelTest {
             makeFile("img.jpg", "Images"),
         )
         val docFiles = listOf(files[0])
-        val holder = ScanResultHolder().apply { this.files = files }
+        val holder = fakeScanResultHolder().apply { this.files = files }
         val repository: NexusCoreRepository = mockk()
         // Register specific matcher LAST so MockK checks it first.
         coEvery { repository.searchFiles(any(), any(), any()) } coAnswers { emptyList() }

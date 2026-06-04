@@ -2,6 +2,7 @@ package com.nexusfiles.app
 
 import com.nexusfiles.app.data.NexusCoreRepository
 import com.nexusfiles.app.data.ScanResultHolder
+import com.nexusfiles.app.data.StoragePermissionHelper
 import com.nexusfiles.app.data.UserPreferences
 import com.nexusfiles.app.data.UserPreferencesRepository
 import com.nexusfiles.app.ui.suggestions.SuggestionsUiState
@@ -38,6 +39,13 @@ class SuggestionsViewModelTest {
         return prefsRepo
     }
 
+    private fun makeStoragePermissionHelper(): StoragePermissionHelper {
+        val helper: StoragePermissionHelper = mockk()
+        every { helper.hasFullFileAccess() } returns true
+        every { helper.storageRoot() } returns "/sdcard"
+        return helper
+    }
+
     private fun makeSuggestion(index: Int) = uniffi.nexus_core.OrganizeSuggestion(
         filePath = "/sdcard/file$index.jpg",
         fileName = "file$index.jpg",
@@ -53,11 +61,11 @@ class SuggestionsViewModelTest {
     fun `getSuggestions returns 3 items — state is Loaded with 3 pending`() = runTest {
         val suggestions = List(3) { makeSuggestion(it) }
         val repository: NexusCoreRepository = mockk()
-        val holder = ScanResultHolder()
+        val holder = fakeScanResultHolder()
 
         coEvery { repository.getSuggestions(any()) } coAnswers { suggestions }
 
-        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository())
+        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository(), makeStoragePermissionHelper())
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -69,12 +77,12 @@ class SuggestionsViewModelTest {
     fun `approveSuggestion — applySuggestion called once and approvedIds has 1 entry`() = runTest {
         val suggestions = List(3) { makeSuggestion(it) }
         val repository: NexusCoreRepository = mockk()
-        val holder = ScanResultHolder()
+        val holder = fakeScanResultHolder()
 
         coEvery { repository.getSuggestions(any()) } coAnswers { suggestions }
         coEvery { repository.applySuggestion(any()) } coAnswers { Result.success("action-001") }
 
-        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository())
+        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository(), makeStoragePermissionHelper())
         advanceUntilIdle()
 
         viewModel.approveSuggestion(suggestions[0])
@@ -91,11 +99,11 @@ class SuggestionsViewModelTest {
     fun `rejectSuggestion — rejectedIds has 1 entry, no repo call`() = runTest {
         val suggestions = List(3) { makeSuggestion(it) }
         val repository: NexusCoreRepository = mockk()
-        val holder = ScanResultHolder()
+        val holder = fakeScanResultHolder()
 
         coEvery { repository.getSuggestions(any()) } coAnswers { suggestions }
 
-        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository())
+        val viewModel = SuggestionsViewModel(repository, holder, makePrefsRepository(), makeStoragePermissionHelper())
         advanceUntilIdle()
 
         viewModel.rejectSuggestion(suggestions[1])
