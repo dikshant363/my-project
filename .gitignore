@@ -29,3 +29,9 @@ android/app/src/main/jniLibs/
 # Editor temp files
 *.swp
 *~
+
+# AI model files — downloaded at runtime (PRD §9.1), never committed
+*.gguf
+*.onnx
+*.bin
+android/app/src/main/assets/models/
